@@ -73,7 +73,7 @@ PRODUCTS = {
  'manus':('Manus','manus'), 'codebuddy':('CodeBuddy','','codebuddy cn','codebuddy ide'),
  'aider':('Aider',''), 'goose':('Goose',''), 'cline':('Cline','clinepass'),
  'factory':('Droid','factory','factory'), 'augment':('Augment','augment','auggie'),
- 'openclaw':('OpenClaw','','openclaw-gateway'), 'mistral':('Le Chat','','mistral vibe'),
+ 'openclaw':('OpenClaw','','openclaw-gateway'), 'openmausbot':('OpenMausBot','','com.openmausbot.app','openmausbot','mausbot','openmaus'), 'mistral':('Le Chat','','mistral vibe'),
  'poe':('Poe','poe'), 'notion':('Notion AI','notion'), 'codex_atlas':('ChatGPT Atlas','','com.openai.atlas'),
  'tabby':('TabbyML','','tabbyml'), 'kilo':('Kilo Code','kilo','kilo'),
  'chatbox':('Chatbox','chatbox','chatbox ai'), 'msty':('Msty',''),
@@ -405,6 +405,7 @@ def discover(result,live,store,home,force=False):
             'claude':'No recent Claude usage found for the same org; plan and balance sync separately.',
             'claude_app':'No recent valid Claude usage records found.',
             'grokbot':'No unexpired Grok Bot quota record found.',
+            'openmausbot':'OpenMausBot detected — tokens used via its Codex / Claude Code backends are tracked automatically under those cards.',
             'lmstudio':'Local runtime — no subscription quota available.','jan':'Local runtime — no subscription quota available.'
         }.get(k,'No verifiable quota from this source; token count does not equal plan balance.')
         products.append(info)

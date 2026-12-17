@@ -4,13 +4,13 @@
 
 [![MIT License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 [![macOS 13+](https://img.shields.io/badge/macOS-13%2B_Universal-38bdf8?style=flat-square&logo=apple&logoColor=white)](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest)
-[![Release v1.0.1](https://img.shields.io/badge/Release-v1.0.1-f5c65c?style=flat-square)](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest)
+[![Release v1.0.2](https://img.shields.io/badge/Release-v1.0.2-f5c65c?style=flat-square)](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest)
 [![Local-First](https://img.shields.io/badge/100%25-Local--First-a855f7?style=flat-square)](#-privacy--local-first)
 &nbsp;·&nbsp; [中文文档（算力骑士）](README_CN.md)
 
-**[⬇️ Download TokenBorn v1.0.1 (.dmg · 4.9 MB)](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.dmg)** &nbsp;·&nbsp; **[⭐ Star this repo if your knight deserves it](https://github.com/simonsong9955-pixel/TokenBorn)**
+**[⬇️ Download TokenBorn v1.0.2 (.dmg · 4.9 MB)](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.dmg)** &nbsp;·&nbsp; **[⭐ Star this repo if your knight deserves it](https://github.com/simonsong9955-pixel/TokenBorn)**
 
-<sub>Other formats: <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.zip">ZIP (4.7 MB)</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.1">All release notes</a> &nbsp;|&nbsp; <a href="https://github.com/simonsong9955-pixel/TokenBorn/issues/new?template=install_help.yml">Can't install? Get help</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/discussions">Show off your knight</a></sub>
+<sub>Other formats: <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.zip">ZIP (4.7 MB)</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.2">All release notes</a> &nbsp;|&nbsp; <a href="https://github.com/simonsong9955-pixel/TokenBorn/issues/new?template=install_help.yml">Can't install? Get help</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/discussions">Show off your knight</a></sub>
 
 <p align="center">
   <img src="docs/assets/demo.gif" alt="TokenBorn Lv.199 to Lv.200 Mythic Knight Evolution" width="600" />
@@ -42,7 +42,7 @@ TokenBorn sits in your **macOS menu bar**, monitors real-time token usage & rema
 
 Requires **macOS 13+** (Apple Silicon & Intel Universal) and **Xcode Command Line Tools**.
 
-1. **[Download `TokenBorn-v1.0.1-macOS.dmg` (4.9 MB)](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.dmg)** *(or grab the [ZIP](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.zip) / [SHA256SUMS.txt](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/SHA256SUMS.txt))*.
+1. **[Download `TokenBorn-v1.0.2-macOS.dmg` (4.9 MB)](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.dmg)** *(or grab the [ZIP](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.zip) / [SHA256SUMS.txt](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/SHA256SUMS.txt))*.
 2. Open the DMG and drag `TokenBorn.app` into `/Applications`.
 3. Launch `TokenBorn.app` — your pixel knight appears in the top menu bar.
 
@@ -107,7 +107,7 @@ Still stuck? **[Open an Install Help issue](https://github.com/simonsong9955-pix
 #### Build from Source
 ```bash
 chmod +x build_release.sh
-./build_release.sh 1.0.1
+./build_release.sh 1.0.2
 ```
 Maintenance & read-only diagnostics guide: [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 

@@ -34,6 +34,12 @@ class TestScanAgents(unittest.TestCase):
         found = scan_agents.running([], ["/opt/homebrew/bin/gemini"])
         self.assertIn("gemini_cli", found)
 
+    def test_running_detects_openmausbot(self):
+        found_bundle = scan_agents.running(["com.openmausbot.app"], [])
+        self.assertIn("openmausbot", found_bundle)
+        found_path = scan_agents.running([], ["/Applications/OpenMausBot.app/Contents/MacOS/OpenMausBot"])
+        self.assertIn("openmausbot", found_path)
+
     def test_isolated_scan_and_discover(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = pathlib.Path(tmp) / "home"
