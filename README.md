@@ -2,24 +2,20 @@
 
 **Your AI token usage, reborn as a pixel knight.**
 
-**100% Local-First** · **Zero Account** · **Zero Telemetry** · [中文](README_CN.md)
+[![MIT License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B_Universal-38bdf8?style=flat-square&logo=apple&logoColor=white)](https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.0)
+[![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-f5c65c?style=flat-square)](https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.0)
+[![Local-First](https://img.shields.io/badge/100%25-Local--First-a855f7?style=flat-square)](#-privacy-network--data-disclosure)
+&nbsp;·&nbsp; [中文文档（算力骑士）](README_CN.md)
 
-<p align="center">
-  <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/latest">
-    <img src="https://img.shields.io/badge/Download_v1.0.0_for_macOS-4.7_MB-f5c65c?style=for-the-badge&logo=apple&logoColor=111827" alt="Download v1.0.0 for macOS" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/simonsong9955-pixel/TokenBorn/stargazers">
-    <img src="https://img.shields.io/badge/Like_it%3F-Give_it_a_%E2%AD%90_Star-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="Star TokenBorn" />
-  </a>
-</p>
+**[⬇️ Download TokenBorn v1.0.0 for macOS](https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.0)** &nbsp;·&nbsp; **[⭐ Star this repo if your knight deserves it](https://github.com/simonsong9955-pixel/TokenBorn)**
 
 <p align="center">
   <img src="docs/assets/hero.png" alt="TokenBorn Prestige Card" width="100%" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="TokenBorn Demo — Open Panel, Absorb Energy & Evolution" width="640" />
+  <img src="docs/assets/demo.gif" alt="TokenBorn Lv.199 to Lv.200 Mythic Knight Evolution" width="600" />
 </p>
 
 TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consumption & remaining quotas across **Codex, Antigravity, Claude Code, Cursor, Gemini CLI, OpenCode, and Grok**, and lets you absorb that compute to evolve your pixel knight through **14 secret tiers (Lv.1 → Lv.1000)**.
@@ -41,29 +37,47 @@ TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consum
 
 ## 📸 Screenshots
 
-<table width="100%">
-  <tr>
-    <td align="center" valign="top" width="33%" style="padding: 12px;">
-      <img src="docs/assets/panel.png" alt="Menu Bar Panel" width="220" />
-      <br/><br/>
-      <b>Menu Bar Panel</b><br/>
-      <sub>Live token stats, monthly budget & 7d/30d trends</sub>
-    </td>
-    <td align="center" valign="top" width="34%" style="padding: 12px;">
-      <br/><br/>
-      <img src="docs/assets/quota-cards.png" alt="Real-Time Quota Cards" width="240" />
-      <br/><br/>
-      <b>Multi-Model Quota Cards</b><br/>
-      <sub>5h & weekly remaining quotas with reset timers</sub>
-    </td>
-    <td align="center" valign="top" width="33%" style="padding: 12px;">
-      <img src="docs/assets/evolution-gallery.png" alt="14-Tier Evolution Gallery" width="220" />
-      <br/><br/>
-      <b>14-Tier Evolution Gallery</b><br/>
-      <sub>Unlock pixel knight forms from Lv.1 to Lv.1000</sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/assets/panel.png" alt="Menu Bar Panel" width="360" />
+</p>
+
+**Menu Bar Panel** — Real-time token consumption, monthly compute budget, cost estimates, and 7-day / 30-day usage trends right from your macOS menu bar.
+
+<br/>
+
+<p align="center">
+  <img src="docs/assets/quota-cards.png" alt="Multi-Model Quota Cards" width="380" />
+</p>
+
+**Multi-Model Quota Cards** — Track 5-hour and weekly remaining quotas across Codex, Claude Code, Antigravity, and cycle status for Grok Bot with live reset timers.
+
+<br/>
+
+<p align="center">
+  <img src="docs/assets/evolution-gallery.png" alt="14-Tier Evolution Gallery" width="360" />
+</p>
+
+**14-Tier Evolution Gallery** — Unlock and equip pixel knight forms from Lv.1 Novice to Lv.1000 Compute Creator, with silhouette previews of upcoming milestones.
+
+---
+
+## 📦 Installation
+
+Requires **macOS 13+** (Apple Silicon & Intel Universal) and **Xcode Command Line Tools**.
+
+1. Download **`TokenBorn-v1.0.0-macOS.zip`** (~4.7 MB) or **`.dmg`** (~4.9 MB) from [GitHub Releases](https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.0).
+2. Drag `TokenBorn.app` into `/Applications`.
+3. Launch `TokenBorn.app` — your pixel knight appears in the top menu bar.
+
+### First launch
+
+V1 is **ad-hoc signed** (not Apple notarized). If macOS Gatekeeper blocks the first launch, clear quarantine once in Terminal:
+
+```bash
+xattr -cr /Applications/TokenBorn.app
+```
+
+TokenBorn uses macOS system `/usr/bin/python3` for local log parsing; if prompted or missing, install Command Line Tools once with `xcode-select --install`.
 
 ---
 
@@ -72,30 +86,10 @@ TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consum
 - **Zero account & zero telemetry**: TokenBorn never asks for login, never uploads usage stats, and never reads conversation prompts, source code, browser cookies, or API keys.
 - **Local-only data sources**: Reads local metadata/usage logs from installed AI tools (`~/.codex`, `~/.claude`, `~/.gemini`, Cursor `state.vscdb`, OpenCode, Grok Bot local cache) and checks running AI process names (`ps`).
 - **Transparent network requests (only 2)**:
-  1. **GitHub Releases check**: Queries `api.github.com` once on launch to check if a newer version is available.
+  1. **GitHub Releases check**: Queries `api.github.com` once on launch (only after privacy consent) to check if a newer version is available.
   2. **Optional Google `agy` CLI**: Only if you explicitly click to install Google's signed `agy` CLI for Antigravity quota sync.
 - **Estimation note**: Token counts and USD/CNY estimates are calculated from local logs and are not official vendor billing.
 - **Full user control**: Pause local scanning anytime or wipe all TokenBorn data in one click under **Settings → General**.
-
----
-
-## 🧹 Clean Uninstall
-
-1. Open **Settings → General → Clear & Reset** — this automatically removes `~/Library/Application Support/TokenBorn`, the login LaunchAgent plist, and `io.tokenborn.macos` preferences.
-2. Quit TokenBorn and drag `TokenBorn.app` to the Trash.
-
----
-
-## 📦 Installation
-
-1. Download **`TokenBorn-v1.0.0-macOS.zip`** (~4.7 MB) or **`.dmg`** (~4.9 MB) from [GitHub Releases](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest).
-2. Drag `TokenBorn.app` into `/Applications` and launch it — your pixel knight appears in the top menu bar!
-
-> **First-launch note**: V1 is currently **ad-hoc signed** (not Apple notarized). If macOS Gatekeeper blocks the first launch, run once in Terminal:
-> ```bash
-> xattr -cr /Applications/TokenBorn.app
-> ```
-> Requires **macOS 13+** (Apple Silicon & Intel Universal) and **Xcode Command Line Tools** (uses system `/usr/bin/python3`; if missing, run `xcode-select --install`).
 
 ---
 
@@ -108,17 +102,21 @@ TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consum
 
 ---
 
-## 🛠️ Build & Release from Source
+## 🧹 Clean Uninstall
 
-Requires macOS 13+ with Xcode Command Line Tools (`xcode-select --install`, providing `swiftc`, `lipo`, and `/usr/bin/python3`). Default builds use macOS system Python so every source build matches the official release 1:1 (~4.9 MB).
+1. Open **Settings → General → Clear & Reset** — removes `~/Library/Application Support/TokenBorn`, the login LaunchAgent plist, and `io.tokenborn.macos` preferences.
+2. Quit TokenBorn and drag `TokenBorn.app` to the Trash.
+
+---
+
+## 🛠️ Build from Source
+
+Requires macOS 13+ with Xcode Command Line Tools (`swiftc`, `lipo`, `/usr/bin/python3`). Default builds match the official release 1:1 (~4.9 MB).
 
 ```bash
 chmod +x build_release.sh
 # Reproducible Universal (arm64 + x86_64) ad-hoc build + DMG/ZIP
 ./build_release.sh 1.0.0
-
-# Optional: embed a standalone Python runtime (e.g. from astral-sh/python-build-standalone)
-EMBED_PYTHON_DIR="/path/to/python-build-standalone" ./build_release.sh 1.0.0
 
 # Signed & Notarized release (with Apple Developer ID)
 APPLE_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
@@ -127,9 +125,11 @@ GITHUB_REPO="simonsong9955-pixel/TokenBorn" \
 ./build_release.sh 1.0.0
 ```
 
+Maintenance & read-only diagnostics guide: [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+
 ## 🌍 Add a New Language
 
-Simply add a locale entry to `TB_LANG_LIST` and `TB_I18N` in `Resources/i18n.js` and open a PR!
+Add a locale entry to `TB_LANG_LIST` and `TB_I18N` in `Resources/i18n.js` and open a PR!
 
 ## ™️ Trademarks
 
@@ -142,5 +142,5 @@ OpenAI, Codex, Anthropic, Claude, Google, Antigravity, Gemini, Cursor, Meta, Mus
 ---
 
 <p align="center">
-  If TokenBorn makes burning AI tokens a little more fun, consider giving it a <a href="https://github.com/simonsong9955-pixel/TokenBorn"><b>⭐ Star on GitHub</b></a>!
+  <b>⭐ <a href="https://github.com/simonsong9955-pixel/TokenBorn">Star this repo</a> if your knight deserves it!</b>
 </p>
