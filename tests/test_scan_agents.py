@@ -97,6 +97,18 @@ class TestScanAgents(unittest.TestCase):
         self.assertNotIn("$('test')", panel)
         self.assertNotIn(")$('target').add(", panel)
 
+    def test_panel_html_dom_ids_exist(self):
+        import re
+        panel = (ROOT / "Resources" / "panel.html").read_text(encoding="utf-8")
+        defined_ids = set(re.findall(r'id=["\']?([A-Za-z0-9_-]+)', panel))
+        # Find unguarded $('id').prop calls not preceded by if($('id')) or $('id')?
+        for m in re.finditer(r"\$\(['\"]([A-Za-z0-9_-]+)['\"]\)\.", panel):
+            dom_id = m.group(1)
+            prefix = panel[max(0, m.start() - 32):m.start()]
+            if f"if($('{dom_id}'))" in prefix or f'if($("{dom_id}"))' in prefix or f"$('{dom_id}')?" in prefix:
+                continue
+            self.assertIn(dom_id, defined_ids, f"Unguarded $('{dom_id}') references missing DOM id in panel.html")
+
     def test_parse_codex_and_claude_events(self):
         with tempfile.TemporaryDirectory() as tmp:
             p_codex = pathlib.Path(tmp) / "session.jsonl"
