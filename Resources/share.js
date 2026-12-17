@@ -162,17 +162,40 @@
 
     // Draw current skin hero sprite (bounded fit so all 14 skins Lv.1~Lv.1000 align cleanly in the fixed template)
     if (heroIm) {
-      const maxH = isWide ? 430 : 410;
-      const maxW = isWide ? 420 : 540;
-      const sc = Math.min(maxH / heroIm.naturalHeight, maxW / heroIm.naturalWidth);
-      const dw = heroIm.naturalWidth * sc;
-      const dh = heroIm.naturalHeight * sc;
-      const bottomY = isWide ? 565 : 575;
+      // Trim transparent margins so every knight tier renders at full heroic scale (matching Lv.388 Dark Lord)
+      let sx = 0, sy = 0, sw = heroIm.naturalWidth, sh = heroIm.naturalHeight;
+      try {
+        const tc = document.createElement('canvas');
+        tc.width = sw; tc.height = sh;
+        const tx = tc.getContext('2d');
+        tx.drawImage(heroIm, 0, 0);
+        const px = tx.getImageData(0, 0, sw, sh).data;
+        let minX = sw, minY = sh, maxX = -1, maxY = -1;
+        for (let y = 0; y < sh; y++) {
+          for (let x = 0; x < sw; x++) {
+            if (px[(y * sw + x) * 4 + 3] > 16) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX >= minX && maxY >= minY) {
+          sx = minX; sy = minY; sw = maxX - minX + 1; sh = maxY - minY + 1;
+        }
+      } catch (_) {}
+      const maxH = isWide ? 470 : 450;
+      const maxW = isWide ? 450 : 560;
+      const sc = Math.min(maxH / sh, maxW / sw);
+      const dw = sw * sc;
+      const dh = sh * sc;
+      const bottomY = isWide ? 585 : 590;
       c.save();
       c.imageSmoothingEnabled = false;
       c.shadowColor = 'rgba(251, 191, 36, 0.45)';
       c.shadowBlur = 24;
-      c.drawImage(heroIm, hx - dw / 2, bottomY - dh, dw, dh);
+      c.drawImage(heroIm, sx, sy, sw, sh, hx - dw / 2, bottomY - dh, dw, dh);
       c.restore();
     }
     c.restore();
@@ -217,7 +240,7 @@
         const lvW = c.measureText(lvText).width;
         c.fillStyle = '#f59e0b';
         c.font = '800 24px -apple-system,sans-serif';
-        const stkStr = data.streak > 0 ? (' · 🔥' + data.streak + (data.lang === 'en' ? 'd' : '天')) : '';
+        const stkStr = data.streak > 0 ? (' · 🔥' + data.streak + (data.lang === 'en' ? 'd' : data.lang === 'ja' ? '日' : data.lang === 'ko' ? '일' : '天')) : '';
         c.fillText(data.title + ' · ' + data.rank + stkStr, Math.min(840, 520 + lvW + 22), 164);
       }
 
@@ -382,8 +405,14 @@
         try {
           const b64 = cv.toDataURL('image/png').split(',')[1];
           const who = (ctx.customName || '').trim();
-          const shareText = ctx.lang.startsWith('zh')
+          const shareText = ctx.lang === 'zh-CN'
             ? `${who ? who + ' 的 ' : '我的 '}TokenBorn 算力骑士已进化到 Lv.${ctx.lv}（${ctx.title}）！累计消耗 ${ctx.total} Token，峰值单日 ${ctx.peak} #TokenBorn #AI`
+            : ctx.lang === 'zh-TW'
+            ? `${who ? who + ' 的 ' : '我的 '}TokenBorn 算力騎士已進化到 Lv.${ctx.lv}（${ctx.title}）！累計消耗 ${ctx.total} Token，峰值單日 ${ctx.peak} #TokenBorn #AI`
+            : ctx.lang === 'ja'
+            ? `${who ? who + ' の ' : '私の '}TokenBorn 騎士が Lv.${ctx.lv}（${ctx.title}）に進化！累計 ${ctx.total} Token 消費、1日最大 ${ctx.peak} #TokenBorn #AI`
+            : ctx.lang === 'ko'
+            ? `${who ? who + '의 ' : '나의 '}TokenBorn 기사가 Lv.${ctx.lv}(${ctx.title})로 진화했습니다! 누적 ${ctx.total} 토큰 소모, 일일 최고 ${ctx.peak} #TokenBorn #AI`
             : `${who ? who + "'s " : 'My '}TokenBorn Compute Knight reached Lv.${ctx.lv} (${ctx.title})! ${ctx.total} tokens burned across ${ctx.modelCount} AI models. #TokenBorn #AI`;
           const openUrl = P.url ? (P.id === 'twitter' ? P.url + encodeURIComponent(shareText) : P.url) : '';
           window.tbShareDone = (m, ok, info) => {
