@@ -536,7 +536,6 @@ document.onkeydown=e=>{if(!busy&&e.key==='Escape'&&!$('modal').open&&!$('panel')
 const {levels:tiers,names,colors,frames}=KNIGHTS
 const sprite=(i,idle=false)=>idle?'hero_idle_'+i+'.png':(i>=5?frames[i-5]:'hero_stand_'+i+'.png')
 const ascended=frames.map(src=>{let img=new Image();img.src=src;return img})
-for(let i=6;i<tiers.length;i++)$('target').add(new Option('Lv.'+tiers[i]+' '+names[i],i))
 const breatheCache={}
 function ensureBreathe(t){
  if(breatheCache[t])return breatheCache[t]
@@ -621,7 +620,7 @@ if(!preview&&!confirmed){
  return
 }
 let gain=0
-if(preview){let i=+$('target').value;lv=tiers[i]-1;xp=680000;gain=620000}else{if(confirmed)recordClaimToday();for(let r of rows){gain+=r[5];r[5]=0}}
+if(preview){let i=$('target')?+$('target').value:5;lv=tiers[i]-1;xp=680000;gain=620000}else{if(confirmed)recordClaimToday();for(let r of rows){gain+=r[5];r[5]=0}}
 if(!gain)return
 busy=true;clearTimeout(timer);$('result').textContent='';draw()
 const base=stateToExp(lv,xp),old=lv,endSt=expToState(base+gain),final=endSt.lv,finalXp=endSt.xp,finalNeed=endSt.need,up=final>old,deltaLv=final-old

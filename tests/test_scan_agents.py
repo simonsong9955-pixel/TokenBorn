@@ -95,6 +95,7 @@ class TestScanAgents(unittest.TestCase):
         self.assertNotIn("状态演示", panel)
         self.assertNotIn("进化预演", panel)
         self.assertNotIn("$('test')", panel)
+        self.assertNotIn(")$('target').add(", panel)
 
     def test_parse_codex_and_claude_events(self):
         with tempfile.TemporaryDirectory() as tmp:

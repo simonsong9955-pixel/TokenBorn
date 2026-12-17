@@ -1240,7 +1240,8 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
               let resDir = Bundle.main.resourceURL,
               let pageURL = message.frameInfo.request.url,
               pageURL.isFileURL,
-              pageURL.standardizedFileURL.path.hasPrefix(resDir.standardizedFileURL.path + "/"),
+              pageURL.resolvingSymlinksInPath().path.precomposedStringWithCanonicalMapping
+                .hasPrefix(resDir.resolvingSymlinksInPath().path.precomposedStringWithCanonicalMapping + "/"),
               let dict = message.body as? [String: Any] else { return }
         if let ev = dict["evolution"] as? [String: Any],
            let o = ev["oldLv"] as? Int,
