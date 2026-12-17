@@ -303,13 +303,13 @@ def ag_update(home):
 def ag_reason(home):
     if not ag_exe(home):
         if platform.machine().lower() not in ('arm64', 'aarch64'):
-            return '当前为 Intel Mac，请手动安装官方 agy CLI 后点击刷新。'
-        return '右键菜单栏人物，选择「接入 Antigravity 额度」以启用 Google 官方查询。'
+            return 'Intel Mac detected: install the official agy CLI manually, then click Refresh.'
+        return 'Right-click the menu bar knight and select "Connect Antigravity…" to enable official quota sync.'
     data=read_json((home/AG_REL).parent.parent/AG_FILE)
     error=data.get('error') if isinstance(data,dict) else None
-    return {'login':'请使用 Google 账号登录官方 agy 后刷新。API Key 不提供订阅额度。',
-            'timeout':'Google 查询超时，请稍后刷新。','failed':'查询未成功，请确认网络与 Google 登录，再点刷新。',
-            'unavailable':'当前账号未提供可显示的百分比额度。'}.get(error,'正在等待 Google 返回额度，首次查询可能需要几十秒。')
+    return {'login':'Sign in with your Google account in agy, then refresh. API keys do not expose subscription quotas.',
+            'timeout':'Google quota request timed out. Please refresh later.','failed':'Quota sync failed. Check network & Google sign-in, then refresh.',
+            'unavailable':'No displayable percentage quota returned for this account.'}.get(error,'Waiting for Google quota response (first sync may take a few seconds).')
 
 def cursor_local(home,now,result=None):
     plan=''
@@ -400,13 +400,13 @@ def discover(result,live,store,home,force=False):
             info.update(plan=result.get('grokPlan',''),updated=g['updated'],source='Grok Bot',stale=now-g['updated']>900,
                windows=[dict(label='当前周期',remaining=round(100-g['used'],1),reset=g['reset'])])
         info['reason']={
-            'codex':'当前账号尚无有效额度记录，请在 Codex 使用后刷新',
+            'codex':'No active Codex quota snapshot yet. Use Codex and refresh.',
             'antigravity':ag_reason(home) if k=='antigravity' else '',
-            'claude':'未找到同一组织近期的 Claude 用量记录，套餐与余额分别同步。',
-            'claude_app':'近期没有有效的 Claude 用量记录',
-            'grokbot':'没有未过期的 Grok Bot 额度记录',
-            'lmstudio':'本地运行，无可读订阅额度','jan':'本地运行，无可读订阅额度'
-        }.get(k,'此来源没有可核实的额度，已用 Token 不代表套餐余额')
+            'claude':'No recent Claude usage found for the same org; plan and balance sync separately.',
+            'claude_app':'No recent valid Claude usage records found.',
+            'grokbot':'No unexpired Grok Bot quota record found.',
+            'lmstudio':'Local runtime — no subscription quota available.','jan':'Local runtime — no subscription quota available.'
+        }.get(k,'No verifiable quota from this source; token count does not equal plan balance.')
         products.append(info)
     result['products']=products
 

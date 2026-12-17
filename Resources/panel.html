@@ -226,7 +226,7 @@ $('sign').textContent=['zZ','ϟ','☾'][mode]
 let ti=tiers.findLastIndex(n=>lv>=n),rc=colors[ti],next=tiers[ti+1]
 $('state').style.color=rc
 $('state').textContent=selectedTier>=0&&selectedTier<ti?(customName?(tierName(selectedTier)+' · Lv.'+tiers[selectedTier]):T('fixedLook',{lv:tiers[selectedTier]})):(next?T('toEvolve',{rank:customName?tierName(ti):KNIGHTS.ranks[ti],n:next-lv}):(customName?(tierName(ti)+' · '+T('allUnlocked')):T('allUnlocked')))
-$('level').textContent='Lv.'+lv;{const ss=streakState(),sb=$('streakBadge');if(sb){if(ss.show){sb.style.display='inline-flex';sb.className='streak-pill '+ss.mode;const lc=curLang(),u=lc==='en'?'d':lc==='ja'?'日':lc==='ko'?'일':'天';const ico=ss.mode==='fire-ice'?'❄️':'🔥';const num=ss.mode==='fire-grey'?(lc==='en'?'0d':'0'+u):(ss.days+u);sb.innerHTML='<span class="sf-ico">'+ico+'</span><span>'+num+'</span>';sb.title=ss.mode==='fire-purple'?'连续打卡 ≥ 30 天 · 紫焰觉醒':ss.mode==='fire-red'?'今日已吸收打卡':ss.mode==='fire-ice'?'火花已冰冻，点击吸收立即重燃':'连续 3 天未打卡，火花已熄灭'}else sb.style.display='none'}}$('xp').style.width=(xp/Math.max(1,xpNeed)*100)+'%';$('exp').textContent=fmt(xp)+' / '+fmt(xpNeed)
+$('level').textContent='Lv.'+lv;{const ss=streakState(),sb=$('streakBadge');if(sb){if(ss.show){sb.style.display='inline-flex';sb.className='streak-pill '+ss.mode;const lc=curLang(),isEn=lc==='en',u=isEn?'d':lc==='ja'?'日':lc==='ko'?'일':'天';const ico=ss.mode==='fire-ice'?'❄️':'🔥';const num=ss.mode==='fire-grey'?(isEn?'0d':'0'+u):(ss.days+u);sb.innerHTML='<span class="sf-ico">'+ico+'</span><span>'+num+'</span>';sb.title=ss.mode==='fire-purple'?(isEn?'30+ day streak · Mythic Purple Flame':'连续打卡 ≥ 30 天 · 紫焰觉醒'):ss.mode==='fire-red'?(isEn?'Checked in today':'今日已吸收打卡'):ss.mode==='fire-ice'?(isEn?'Streak frozen — absorb today to reignite':'火花已冰冻，点击吸收立即重燃'):(isEn?'Streak expired after 3 idle days':'连续 3 天未打卡，火花已熄灭')}else sb.style.display='none'}}$('xp').style.width=(xp/Math.max(1,xpNeed)*100)+'%';$('exp').textContent=fmt(xp)+' / '+fmt(xpNeed)
 $('month').textContent=monthTitleStr();$('budget').textContent=T('budgetBtn',{v:short(limit)});$('used').textContent=short(used);$('left').textContent=short(Math.max(0,limit-used));let usdTotal=usds.reduce((a,b)=>a+b,0),mf=fmtMoney(usdTotal);$('usdLabel').textContent=mf.label;$('usd').textContent=mf.text;$('percent').textContent=used>limit?T('overTxt',{v:short(used-limit)}):T('usedPct',{p:(100*used/limit).toFixed(1)});$('today').textContent=T('todayTxt',{v:short(sum(4))});if($('estNote'))$('estNote').textContent=({'zh-CN':'基于本机日志估算 · 非官方账单','zh-TW':'基於本機日誌估算 · 非官方帳單','en':'Estimated from local logs · Not official billing','ja':'ローカルログによる推定 · 公式請求とは異なります','ko':'로컬 로그 기준 추정치 · 공식 청구서 아님'}[curLang()]||'Estimated from local logs')
 if(trendView==='30d'){
 let src30=daily30.length?daily30:daily,s30=src30.reduce((a,d)=>a+d.tokens,0),m30=Math.max(1,...src30.map(d=>d.tokens))
@@ -529,7 +529,7 @@ if($('agcal'))$('agcal').onsubmit=e=>{e.preventDefault();let p5=Math.max(0,Math.
 if($('aglim'))$('aglim').onsubmit=e=>{e.preventDefault();send({setAgentIdx:i,l5h:Number(e.target.l5.value)*1e6,lwk:Number(e.target.lw.value)*1e6});$('modal').close()}
 $('modal').showModal()
 }
-$('budget').onclick=()=>{$('title').textContent=T('budgetModalTitle');$('detail').innerHTML='<p class=dim>'+T('budgetModalDesc')+'</p><div class="presets"><button type=button onclick="document.querySelector(\'#set input\').value=50000000">50M</button><button type=button onclick="document.querySelector(\'#set input\').value=200000000">200M</button><button type=button onclick="document.querySelector(\'#set input\').value=500000000">500M</button><button type=button onclick="document.querySelector(\'#set input\').value=1000000000">1B</button></div><form id="set"><input required type=number min=1 max=1000000000000 value="'+limit+'"><button>保存预算</button></form><br>';$('set').onsubmit=e=>{e.preventDefault();limit=Number(e.target.elements[0].value);send({budget:limit});draw();$('modal').close()};$('modal').showModal()}
+$('budget').onclick=()=>{$('title').textContent=T('budgetModalTitle');const saveLbl=curLang()==='en'?'Save Budget':'保存预算';$('detail').innerHTML='<p class=dim>'+T('budgetModalDesc')+'</p><div class="presets"><button type=button onclick="document.querySelector(\'#set input\').value=50000000">50M</button><button type=button onclick="document.querySelector(\'#set input\').value=200000000">200M</button><button type=button onclick="document.querySelector(\'#set input\').value=500000000">500M</button><button type=button onclick="document.querySelector(\'#set input\').value=1000000000">1B</button></div><form id="set"><input required type=number min=1 max=1000000000000 value="'+limit+'"><button>'+saveLbl+'</button></form><br>';$('set').onsubmit=e=>{e.preventDefault();limit=Number(e.target.elements[0].value);send({budget:limit});draw();$('modal').close()};$('modal').showModal()}
 function toggle(){send({close:true});return;if(busy)return;let h=$('panel').hidden;$('panel').hidden=!h;$('pet').setAttribute('aria-expanded',String(h))}
 $('pet').onclick=$('close').onclick=toggle
 document.onkeydown=e=>{if(!busy&&e.key==='Escape'&&!$('modal').open&&!$('panel').hidden)toggle()}
@@ -769,16 +769,16 @@ $('summary').textContent=d.warning?T('summaryWarn'):T('summaryDefault')
 if($('autostart')){$('autostart').textContent=d.launchAtLogin?T('autostartOn'):T('autostartOff');$('autostart').style.color=d.launchAtLogin?'#6ff5cf':''}
 }
 $('absorb').disabled=true
-let updateInfo={has:false,ver:'v1.0.0',url:''}
+let updateInfo={has:false,ver:'v1.0.1',url:''}
 window.setUpdateState=(has,ver='',url='')=>{
- updateInfo={has:!!has,ver:ver||'v1.0.0',url:url||''}
+ updateInfo={has:!!has,ver:ver||'v1.0.1',url:url||''}
  const b=$('updateBtn');if(!b)return
  b.classList.toggle('has-update',updateInfo.has)
  const lc=curLang()
- b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.0)':'已是最新版本 (v1.0.0)')
+ b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.1)':'已是最新版本 (v1.0.1)')
 }
 if($('updateBtn'))$('updateBtn').onclick=()=>{if(!updateInfo.has)return;send({haptic:'level',openUrl:updateInfo.url})}
-window.setUpdateState(false,'v1.0.0','')
+window.setUpdateState(false,'v1.0.1','')
 $('name').ondblclick=()=>{send({haptic:'tap'});openSettings();setTimeout(()=>{const inp=$('tbNameInput');if(inp){inp.focus();inp.select()}},40)}
 function showPrivacyConsent(){
  const lc=curLang()
@@ -793,7 +793,7 @@ function showPrivacyConsent(){
  $('detail').innerHTML=`<p style="margin:0 0 8px;font-size:12.5px;color:#f1f5f9">${tx[1]}</p>`
   +`<div class="rule-card" style="font-size:11.5px;line-height:1.65">${tx[2]}</div>`
   +`<button type="button" id="privGrantBtn" style="width:100%;margin-top:6px;padding:9px;border-radius:10px;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer">${tx[3]}</button>`
- $('privGrantBtn').onclick=()=>{window.__PRIVACY_OK=true;send({grantPrivacy:true});$('modal').close()}
+ $('privGrantBtn').onclick=()=>{window.__PRIVACY_OK=true;const lc=curLang();$('summary').textContent=lc==='en'?'Scanning local AI logs…':'正在扫描本机 AI 日志…';send({grantPrivacy:true});$('modal').close()}
  $('modal').showModal()
 }
 applyStaticI18n();send({ready:true})

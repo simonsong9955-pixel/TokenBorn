@@ -1,0 +1,3 @@
+Resources/*.html linguist-vendored
+Resources/*.js linguist-vendored
+docs/** linguist-vendored

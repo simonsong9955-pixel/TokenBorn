@@ -3,6 +3,7 @@ dist/
 *.app/
 .local-runtime/
 .local-runtime
+promo/
 *.bak
 *.bak.*
 *.dmg
