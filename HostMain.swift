@@ -398,6 +398,8 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     var lowAlerted: Set<String> = []
     var alerted30m: Set<String> = []
     var alerted10m: Set<String> = []
+    var pendingReset: [String: (title: String, resetAt: Double, cycleKey: String)] = [:]
+    var revivedCycles: Set<String> = []
     var offered: (id: String, keys: [String], totals: [Int])?
     var fileLock: Int32 = -1
 
@@ -1723,6 +1725,9 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                     let nowTs = Date().timeIntervalSince1970
                     let secLeft = Int(w5.reset - nowTs)
                     let cycleKey = "\(alertKey)_\(Int(w5.reset / 300))"
+                    if rem < 99 && w5.reset > nowTs {
+                        pendingReset[alertKey] = (title: alertTitle, resetAt: w5.reset, cycleKey: cycleKey)
+                    }
                     if rem < 10 && !lowAlerted.contains(alertKey) {
                         lowAlerted.insert(alertKey)
                         let rtxt = secLeft > 3600 ? "\(secLeft/3600)h\((secLeft%3600)/60)m" : (secLeft > 0 ? "\(max(1, secLeft/60))m" : "")
@@ -1734,9 +1739,26 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                     } else if rem < 99 && secLeft > 600 && secLeft <= 1800 && !alerted30m.contains(cycleKey) {
                         alerted30m.insert(cycleKey)
                         showToastOverlay(kind: "t30m", agent: alertTitle, pct: Int(rem.rounded()), resetText: "30m")
-                    } else if rem >= 99 && (lowAlerted.contains(alertKey) || (prev != nil && prev! < 30)) {
+                    } else if rem >= 99 && (lowAlerted.contains(alertKey) || (prev != nil && prev! < 95)) && !revivedCycles.contains(cycleKey) {
                         lowAlerted.remove(alertKey)
+                        pendingReset.removeValue(forKey: alertKey)
+                        revivedCycles.insert(cycleKey)
                         showToastOverlay(kind: "revive", agent: alertTitle, pct: 100, resetText: "")
+                    }
+                }
+            }
+        }
+        // Trigger 100% revive immediately when a tracked reset timestamp arrives (even if the expired window vanished from scan output)
+        if notifyOn {
+            let nowTs = Date().timeIntervalSince1970
+            let dueKeys = pendingReset.filter { nowTs >= $0.value.resetAt }.map { $0.key }
+            for key in dueKeys {
+                if let info = pendingReset.removeValue(forKey: key) {
+                    lowAlerted.remove(key)
+                    if !revivedCycles.contains(info.cycleKey) {
+                        revivedCycles.insert(info.cycleKey)
+                        showToastOverlay(kind: "revive", agent: info.title, pct: 100, resetText: "")
+                        if key.hasPrefix("antigravity/") { requestGoogle(explicit: true) }
                     }
                 }
             }
