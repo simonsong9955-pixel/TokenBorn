@@ -2,7 +2,7 @@
 
 **Your AI token usage, reborn as a pixel knight.**
 
-[中文文档（算力骑士）](README_CN.md) · **100% Local-First** · **Zero Account** · **Zero Telemetry**
+**100% Local-First** · **Zero Account** · **Zero Telemetry** · [中文](README_CN.md)
 
 <p align="center">
   <img src="docs/assets/hero.png" alt="TokenBorn Prestige Card" width="100%" />
