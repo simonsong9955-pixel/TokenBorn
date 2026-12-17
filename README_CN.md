@@ -4,6 +4,14 @@
 
 [English README](README.md) · **算力骑士** · **100% 纯本地运行** · **免登录** · **零数据上传**
 
+<p align="center">
+  <img src="docs/assets/hero.png" alt="TokenBorn 算力骑士黑金战报卡" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="TokenBorn 演示：展开面板 → 吸收能量 → 跨阶进化" width="640" />
+</p>
+
 TokenBorn（算力骑士）是一款轻量级 macOS 菜单栏 AI 用量监控与游戏化进化工具，实时监测 **Codex、Antigravity、Claude Code、Cursor、Gemini CLI、OpenCode、Grok** 等 AI 编程工具的 Token 消耗、费用估算与剩余额度，点击「吸收能量」即可让像素骑士跨过 **14 个神秘进化形态（Lv.1 → Lv.1000）**。
 
 ---
@@ -18,6 +26,27 @@ TokenBorn（算力骑士）是一款轻量级 macOS 菜单栏 AI 用量监控与
 - **全球 6 段境界升级曲线**：始终 `1 Token = 1 EXP`（`Lv.1–50: 1M`、`50–100: 2M`、`100–200: 5M`、`200–400: 15M`、`400–700: 40M`、`700+: 100M`）；首次安装自动折算本机历史 50%（40% 初始等级 + 10% 首日手动吸收礼包）。
 - **黑金赛博社媒战报卡**：一键生成适配 X (Twitter)、Instagram、TikTok、Facebook、Meta 及通用 16:9 横图，支持直接复制到剪贴板、保存桌面与一键发帖。
 - **5 语全球化**：开机自动跟随 macOS 系统语言（简体中文 / 繁體中文 / English / 日本語 / 한국어），独立字典 `Resources/i18n.js` 方便扩展新语种。
+
+---
+
+## 📸 界面预览（Screenshots）
+
+<table>
+  <tr>
+    <td align="center" width="34%">
+      <img src="docs/assets/panel.png" alt="菜单栏主面板" height="360" /><br/>
+      <sub><b>菜单栏实时面板</b><br/>月度算力预算、估算费用与 7天/30天 趋势</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/quota-cards.png" alt="多模型额度卡片" width="260" /><br/>
+      <sub><b>多模型实时额度卡</b><br/>5 小时 / 周剩余额度与精确重置倒计时</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/evolution-gallery.png" alt="14阶进化图鉴" height="360" /><br/>
+      <sub><b>14 阶进化图鉴</b><br/>Lv.1 → Lv.1000 像素骑士形态与剪影预告</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

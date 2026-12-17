@@ -4,6 +4,14 @@
 
 [中文文档（算力骑士）](README_CN.md) · **100% Local-First** · **Zero Account** · **Zero Telemetry**
 
+<p align="center">
+  <img src="docs/assets/hero.png" alt="TokenBorn Prestige Card" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="TokenBorn Demo — Open Panel, Absorb Energy & Evolution" width="640" />
+</p>
+
 TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consumption & remaining quotas across **Codex, Antigravity, Claude Code, Cursor, Gemini CLI, OpenCode, and Grok**, and lets you absorb that compute to evolve your pixel knight through **14 secret tiers (Lv.1 → Lv.1000)**.
 
 ---
@@ -18,6 +26,27 @@ TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consum
 - **6-Tier Global Progression Curve**: `1 Token = 1 EXP` (`Lv.1–50: 1M`, `50–100: 2M`, `100–200: 5M`, `200–400: 15M`, `400–700: 40M`, `700+: 100M`). Fresh installs credit 50% of local history (40% starting level + 10% instant first-absorb gift).
 - **Prestige Share Cards**: One-click 16:9 / 3:4 Black-Gold Cyber posters for X (Twitter), Instagram, TikTok, Facebook, Meta, and Universal PNG.
 - **5 Built-in Languages**: Auto-follows macOS language (`English`, `简体中文`, `繁體中文`, `日本語`, `한국어`). Extensible via `Resources/i18n.js`.
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="34%">
+      <img src="docs/assets/panel.png" alt="Menu Bar Panel" height="360" /><br/>
+      <sub><b>Menu Bar Panel</b><br/>Live token stats, monthly budget & 7d/30d trends</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/quota-cards.png" alt="Real-Time Quota Cards" width="260" /><br/>
+      <sub><b>Multi-Model Quota Cards</b><br/>5h & weekly remaining quotas with reset timers</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/evolution-gallery.png" alt="14-Tier Evolution Gallery" height="360" /><br/>
+      <sub><b>14-Tier Evolution Gallery</b><br/>Unlock pixel knight forms from Lv.1 to Lv.1000</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
