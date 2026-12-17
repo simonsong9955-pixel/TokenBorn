@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 376px;
+    height: 118px;
+    background: transparent;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    user-select: none;
+  }
+  .toast {
+    position: relative;
+    margin: 8px;
+    width: 360px;
+    height: 102px;
+    border-radius: 18px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transform: translateX(390px) scale(0.92);
+    opacity: 0;
+    animation: slideIn .48s cubic-bezier(.18, 1.25, .36, 1) forwards;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  }
+  .toast.out { animation: slideOut .32s ease-in forwards; }
+
+  .shine {
+    position: absolute; inset: 0;
+    background: linear-gradient(110deg, transparent 22%, rgba(255,255,255,0.2) 48%, transparent 72%);
+    transform: translateX(-130%);
+    animation: sheen 1.7s ease-out 0.3s forwards;
+    pointer-events: none;
+  }
+  .spark {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    pointer-events: none; animation: rise 1.85s ease-out infinite;
+  }
+
+  /* 30 分钟：琥珀金黄 · 躺地休整 */
+  .toast.t30m {
+    background: linear-gradient(135deg, #2b2107 0%, #3d2c0a 52%, #241a06 100%);
+    border: 2px solid #facc15;
+    box-shadow: 0 12px 32px rgba(234,179,8,0.34), inset 0 1px 0 rgba(254,240,138,0.35);
+  }
+  .t30m .spark { background: #fef08a; box-shadow: 0 0 8px #facc15; }
+  .t30m .avatar { background: radial-gradient(circle at 50% 72%, rgba(250,204,21,0.38), rgba(34,24,6,0.9)); border: 1.5px solid rgba(254,240,138,0.55); }
+  .t30m .badge { background: #facc15; color: #2b1d02; }
+  .t30m .bar i { width: 72%; background: linear-gradient(90deg, #f59e0b, #fef08a); }
+  .t30m .avatar img { animation: restBreath 2.3s ease-in-out infinite; }
+
+  /* 10 分钟：翡翠嫩绿 · 跪地蓄力 */
+  .toast.t10m {
+    background: linear-gradient(135deg, #07291c 0%, #0d3b27 52%, #09231a 100%);
+    border: 2px solid #4ade80;
+    box-shadow: 0 12px 32px rgba(34,197,94,0.36), inset 0 1px 0 rgba(187,247,208,0.35);
+  }
+  .t10m .spark { background: #86efac; box-shadow: 0 0 8px #4ade80; }
+  .t10m .avatar { background: radial-gradient(circle at 50% 70%, rgba(74,222,128,0.44), rgba(6,32,22,0.9)); border: 1.5px solid rgba(134,239,172,0.6); }
+  .t10m .badge { background: #22c55e; color: #052e16; }
+  .t10m .bar i { width: 90%; background: linear-gradient(90deg, #22c55e, #86efac); }
+  .t10m .avatar img { animation: kneelCharge 1.15s ease-in-out infinite; }
+
+  /* 100% 满血复活：方案 B 史诗紫金 · 站立觉醒 */
+  .toast.revive {
+    background: linear-gradient(135deg, #1e0b36 0%, #311254 50%, #26150a 100%);
+    border: 2px solid #c084fc;
+    box-shadow: 0 12px 38px rgba(168,85,247,0.5), 0 0 18px rgba(251,191,36,0.25), inset 0 1px 0 rgba(233,213,255,0.42);
+  }
+  .revive .spark { background: #e9d5ff; box-shadow: 0 0 10px #c084fc; }
+  .revive .avatar { background: radial-gradient(circle at 50% 65%, rgba(192,132,252,0.54), rgba(24,10,42,0.9)); border: 1.5px solid rgba(216,180,254,0.75); }
+  .revive .badge { background: linear-gradient(90deg, #c084fc, #fde047); color: #1e0b36; }
+  .revive .bar i { background: linear-gradient(90deg, #a855f7, #e879f9, #fde047); animation: fillFull .95s cubic-bezier(.16, 1, .3, 1) 0.25s forwards; }
+  .revive .avatar img { animation: riseVictory 1.05s ease-in-out infinite; }
+
+  /* 低额度预警：琥珀绯红 */
+  .toast.low {
+    background: linear-gradient(135deg, #2a1215 0%, #3b1914 55%, #201014 100%);
+    border: 2px solid #fb923c;
+    box-shadow: 0 12px 32px rgba(249,115,22,0.34), inset 0 1px 0 rgba(254,215,170,0.3);
+  }
+  .low .spark { background: #fdba74; box-shadow: 0 0 8px #fb923c; }
+  .low .avatar { background: radial-gradient(circle at 50% 70%, rgba(251,146,60,0.38), rgba(36,14,16,0.88)); border: 1.5px solid rgba(253,186,116,0.5); }
+  .low .badge { background: #f97316; color: #2b0d02; }
+  .low .bar i { background: linear-gradient(90deg, #ef4444, #fb923c); width: 10%; animation: pulseLow 1s ease-in-out infinite; }
+  .low .avatar img { animation: restBreath 2.3s ease-in-out infinite; }
+
+  .avatar {
+    position: relative;
+    width: 66px; height: 66px;
+    border-radius: 14px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 3px;
+    overflow: hidden;
+  }
+  .avatar img {
+    width: 60px; height: 60px;
+    object-fit: contain;
+    object-position: center bottom;
+    image-rendering: pixelated;
+  }
+  .zzz {
+    position: absolute; top: 3px; right: 5px;
+    font: 800 10px Menlo, monospace; color: #fef08a;
+    animation: zzzFloat 2s ease-in-out infinite;
+    display: none;
+  }
+  .t30m .zzz { display: block; }
+
+  .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; z-index: 2; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .badge { font-size: 9.5px; font-weight: 900; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.3px; }
+  .title { font-size: 13.5px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 11px; color: rgba(241,245,249,0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 7px; border-radius: 99px; background: rgba(0,0,0,0.38); overflow: hidden; margin-top: 1px; }
+  .bar i { display: block; height: 100%; border-radius: 99px; width: 8%; }
+
+  @keyframes slideIn { 0% { transform: translateX(390px) scale(0.92); opacity: 0; } 100% { transform: translateX(0) scale(1); opacity: 1; } }
+  @keyframes slideOut { 0% { transform: translateX(0) scale(1); opacity: 1; } 100% { transform: translateX(390px) scale(0.94); opacity: 0; } }
+  @keyframes sheen { to { transform: translateX(140%); } }
+  @keyframes rise { 0% { transform: translateY(28px) scale(0.4); opacity: 0; } 35% { opacity: 0.95; } 100% { transform: translateY(-42px) scale(1.1); opacity: 0; } }
+  @keyframes restBreath { 0%, 100% { transform: scaleY(1) translateY(0); } 50% { transform: scaleY(0.95) translateY(1.5px); } }
+  @keyframes zzzFloat { 0%, 100% { transform: translateY(0); opacity: 0.45; } 50% { transform: translateY(-4px); opacity: 1; } }
+  @keyframes kneelCharge { 0%, 100% { transform: translateY(2px) scale(1); filter: drop-shadow(0 0 4px #4ade80); } 50% { transform: translateY(-2px) scale(1.05); filter: drop-shadow(0 0 10px #86efac); } }
+  @keyframes riseVictory { 0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 6px #c084fc); } 40% { transform: translateY(-6px) scale(1.07); filter: drop-shadow(0 0 12px #fde047); } 75% { transform: translateY(0) scale(0.99); } }
+  @keyframes fillFull { 0% { width: 8%; } 100% { width: 100%; } }
+  @keyframes pulseLow { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+</style>
+</head>
+<body>
+  <div class="toast revive" id="card">
+    <div class="shine"></div>
+    <div class="spark" style="left:24px;bottom:8px;animation-delay:0s"></div>
+    <div class="spark" style="left:70px;bottom:10px;animation-delay:.4s"></div>
+    <div class="spark" style="left:195px;bottom:6px;animation-delay:.7s"></div>
+    <div class="spark" style="left:300px;bottom:12px;animation-delay:.25s"></div>
+    <div class="avatar"><img id="hero" src="t6_act_3.png" alt="" /><span class="zzz">zZ</span></div>
+    <div class="body">
+      <div class="top">
+        <span class="badge" id="badge">满血复活 · 100%</span>
+        <span style="font-size:10px;color:rgba(255,255,255,0.55)">TokenBorn</span>
+      </div>
+      <div class="title" id="title">🔥 Codex 已满血复活！</div>
+      <div class="sub" id="sub">5h 算力池已重置 100%，骑士重返巅峰！</div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+  </div>
+<script>
+  const d = window.__TOAST || { kind: 'revive', agent: 'Codex', pct: 100, resetText: '', tier: 6, lang: 'zh-CN' };
+  const t = Math.max(0, Math.min(13, Number(d.tier ?? 6)));
+  const k = ['t30m', 't10m', 'revive', 'low'].includes(d.kind) ? d.kind : 'revive';
+  const card = document.getElementById('card');
+  card.className = 'toast ' + k;
+
+  // All 14 tiers (Lv.1 ~ Lv.1000) posture mapping:
+  // t30m / low -> lying/resting (hero_idle_{t}.png)
+  // t10m       -> kneeling/charging (act_2)
+  // revive     -> standing/awakened (act_3)
+  const spriteSrc = (k === 't30m' || k === 'low')
+    ? ('hero_idle_' + t + '.png')
+    : (k === 't10m' ? (t === 5 ? 'act_2.png' : ('t' + t + '_act_2.png'))
+                    : (t === 5 ? 'act_3.png' : ('t' + t + '_act_3.png')));
+  document.getElementById('hero').src = spriteSrc;
+
+  const I18N = {
+    'zh-CN': {
+      t30m: ['还剩 30 分钟', `⏳ ${d.agent} 还有 30 分钟刷新`, '骑士正在躺地休整，剩余额度可放心用完'],
+      t10m: ['还剩 10 分钟', `⚡ ${d.agent} 还有 10 分钟刷新`, '骑士正扶剑起身，算力池即将满血！'],
+      revive: ['满血复活 · 100%', `🔥 ${d.agent} 已满血复活！`, '5h 算力池已重置 100%，骑士重返巅峰！'],
+      low: [`低额度预警 · ${d.pct}%`, `⚠️ ${d.agent} 5h 仅剩 ${d.pct}%`, d.resetText ? `预计 ${d.resetText} 后重置回满` : '请合理分配剩余算力']
+    },
+    'zh-TW': {
+      t30m: ['還剩 30 分鐘', `⏳ ${d.agent} 還有 30 分鐘刷新`, '騎士正在躺地休整，剩餘額度可放心用完'],
+      t10m: ['還剩 10 分鐘', `⚡ ${d.agent} 還有 10 分鐘刷新`, '騎士正扶劍起身，算力池即將滿血！'],
+      revive: ['滿血復活 · 100%', `🔥 ${d.agent} 已滿血復活！`, '5h 算力池已重置 100%，騎士重返巔峰！'],
+      low: [`低額度預警 · ${d.pct}%`, `⚠️ ${d.agent} 5h 僅剩 ${d.pct}%`, d.resetText ? `預計 ${d.resetText} 後重置` : '請合理分配剩餘算力']
+    },
+    'en': {
+      t30m: ['30 MIN LEFT', `⏳ ${d.agent} resets in 30 min`, 'Knight resting — burn your remaining quota freely'],
+      t10m: ['10 MIN LEFT', `⚡ ${d.agent} resets in 10 min`, 'Knight kneeling & charging up for full refill!'],
+      revive: ['FULL RECHARGE · 100%', `🔥 ${d.agent} Fully Restored!`, '5h quota reset to 100% — Knight stands ready!'],
+      low: [`LOW QUOTA · ${d.pct}%`, `⚠️ ${d.agent} 5h at ${d.pct}%`, d.resetText ? `Resets in ${d.resetText}` : 'Quota running low']
+    },
+    'ja': {
+      t30m: ['あと 30 分', `⏳ ${d.agent} あと30分でリセット`, '騎士は休憩中。残り枠を思い切り使い切ろう'],
+      t10m: ['あと 10 分', `⚡ ${d.agent} あと10分でリセット`, '騎士が膝を立てて蓄力中、まもなく全回復！'],
+      revive: ['全回復 · 100%', `🔥 ${d.agent} 満タン復活！`, '5h 枠が 100% 回復、出撃準備完了！'],
+      low: [`残量警告 · ${d.pct}%`, `⚠️ ${d.agent} 5h 残り ${d.pct}%`, d.resetText ? `あと ${d.resetText} でリセット` : '残り枠にご注意ください']
+    },
+    'ko': {
+      t30m: ['30분 남음', `⏳ ${d.agent} 30분 후 초기화`, '기사가 휴식 중입니다. 남은 할당량을 마음껏 쓰세요'],
+      t10m: ['10분 남음', `⚡ ${d.agent} 10분 후 초기화`, '기사가 무릎 꿇고 기력을 모으는 중, 곧 100% 충전!'],
+      revive: ['완전 회복 · 100%', `🔥 ${d.agent} 100% 완전 회복!`, '5h 할당량이 100% 충전되었습니다. 바로 출격하세요!'],
+      low: [`잔여 경고 · ${d.pct}%`, `⚠️ ${d.agent} 5h 잔여 ${d.pct}%`, d.resetText ? `${d.resetText} 후 초기화` : '잔여 할당량이 부족합니다']
+    }
+  };
+  const tx = (I18N[d.lang] || I18N['en'])[k];
+  document.getElementById('badge').textContent = tx[0];
+  document.getElementById('title').textContent = tx[1];
+  document.getElementById('sub').textContent = tx[2];
+  if (k === 'low') document.getElementById('barFill').style.width = Math.max(4, d.pct) + '%';
+
+  function dismiss() {
+    card.classList.add('out');
+    setTimeout(() => {
+      try { window.webkit.messageHandlers.toast.postMessage({ close: true }); } catch {}
+    }, 320);
+  }
+  card.onclick = dismiss;
+  setTimeout(dismiss, 5200);
+</script>
+</body>
+</html>

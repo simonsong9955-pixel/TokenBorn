@@ -1,0 +1,14 @@
+.DS_Store
+dist/
+*.app/
+.local-runtime/
+.local-runtime
+*.bak
+*.bak.*
+*.dmg
+*.zip
+*.log
+*.sqlite
+*.sqlite-*
+__pycache__/
+*.pyc

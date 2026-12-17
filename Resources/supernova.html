@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100vw; height: 100vh;
+    overflow: hidden; background: transparent !important;
+    user-select: none; pointer-events: none;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+<body>
+<canvas id="c"></canvas>
+<script>
+const sn = window.__SN || {};
+const oldLv = parseInt(sn.old ?? '277', 10);
+const newLv = parseInt(sn.new ?? '395', 10);
+const gain  = parseInt(sn.gain ?? '118000000', 10);
+const skinTier = Math.min(KNIGHTS.levels.length-1, Math.max(0, parseInt(sn.tier ?? '5', 10)));
+const deltaLv = Math.max(1, newLv - oldLv);
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+const W = window.innerWidth, H = window.innerHeight;
+canvas.width = Math.round(W * dpr);
+canvas.height = Math.round(H * dpr);
+ctx.scale(dpr, dpr);
+
+const actImgs = skinTier !== 5
+  ? [0, 1, 2, 3].map(i => { const im = new Image(); im.src = 't' + skinTier + '_act_' + i + '.png'; return im; })
+  : [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const im = new Image(); im.src = 'act_' + i + '.png'; return im; });
+
+const clamp = v => Math.min(1, Math.max(0, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+const easeInCubic = t => t * t * t;
+const easeOutExpo = t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+
+let seed = 1665;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+const pal = [['#ffda83', '#fffbeb'], ['#69c6ff', '#e0f2fe'], ['#c084fc', '#f3e8ff'], ['#6ff5cf', '#ecfdf5'], ['#fb7185', '#ffe4e6']];
+const maxR = Math.hypot(W, H) * 0.54;
+
+const orbs = Array.from({length: 110}, (_, i) => {
+  const p = pal[i % pal.length];
+  const a = rnd() * Math.PI * 2;
+  return {
+    startAngle: a,
+    startDist: maxR * (0.55 + rnd() * 0.55),
+    r: 10 + rnd() * 22,
+    delay: rnd() * 0.55,
+    spin: (rnd() > 0.5 ? 1 : -1) * (1.2 + rnd() * 2.2),
+    col: p[0], core: p[1],
+    blastAngle: a + (rnd() - 0.5) * 0.8,
+    blastSpeed: 320 + rnd() * 780
+  };
+});
+
+const afterOrbs = Array.from({length: 64}, (_, i) => {
+  const p = pal[i % pal.length];
+  return {
+    x: rnd() * W, y: H + 20 + rnd() * H * 0.5,
+    vy: 110 + rnd() * 150, vx: (rnd() - 0.5) * 40,
+    r: 8 + rnd() * 18, col: p[0], core: p[1], phase: rnd() * Math.PI * 2
+  };
+});
+
+function drawGlassOrb(x, y, r, colorHex, coreHex, alpha, glowScale = 2.2) {
+  if (r <= 0.5 || alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.globalCompositeOperation = 'lighter';
+  const bloom = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * glowScale);
+  bloom.addColorStop(0, coreHex + 'cc');
+  bloom.addColorStop(0.45, colorHex + '55');
+  bloom.addColorStop(1, colorHex + '00');
+  ctx.fillStyle = bloom;
+  ctx.beginPath(); ctx.arc(x, y, r * glowScale, 0, Math.PI * 2); ctx.fill();
+
+  ctx.globalCompositeOperation = 'source-over';
+  const shell = ctx.createRadialGradient(x - r * 0.28, y - r * 0.28, r * 0.05, x, y, r);
+  shell.addColorStop(0, 'rgba(255,255,255,0.88)');
+  shell.addColorStop(0.28, coreHex + '88');
+  shell.addColorStop(0.72, colorHex + '33');
+  shell.addColorStop(0.92, colorHex + 'aa');
+  shell.addColorStop(1, 'rgba(255,255,255,0.72)');
+  ctx.fillStyle = shell;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = Math.max(0.8, r * 0.06);
+  ctx.beginPath(); ctx.arc(x, y, r * 0.96, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.32, y - r * 0.34, r * 0.26, r * 0.13, -Math.PI / 4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawGlassRing(x, y, r, width, c1, c2, alpha) {
+  if (r <= 1 || alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, Math.max(0, r - width), x, y, r + width * 0.8);
+  g.addColorStop(0, c1 + '00'); g.addColorStop(0.45, c1 + 'aa');
+  g.addColorStop(0.65, '#ffffffdd'); g.addColorStop(0.85, c2 + '88'); g.addColorStop(1, c2 + '00');
+  ctx.strokeStyle = g; ctx.lineWidth = width * 2;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+function playAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC(); ac.resume();
+    const now = ac.currentTime, boomAt = 2.15;
+    for (let i = 0; i < 20; i++) {
+      const st = now + 0.12 + (i / 20) * (boomAt - 0.35);
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine';
+      const bf = 440 * Math.pow(1.075, i);
+      o.frequency.setValueAtTime(bf, st);
+      o.frequency.exponentialRampToValueAtTime(bf * 1.25, st + 0.16);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.exponentialRampToValueAtTime(0.028, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 0.18);
+      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.2);
+    }
+    const sub = ac.createOscillator(), subG = ac.createGain();
+    sub.type = 'sawtooth';
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 830;
+    sub.frequency.setValueAtTime(65, now); sub.frequency.exponentialRampToValueAtTime(310, now + boomAt - 0.12);
+    subG.gain.setValueAtTime(0.001, now); subG.gain.exponentialRampToValueAtTime(0.11, now + boomAt - 0.18);
+    subG.gain.exponentialRampToValueAtTime(0.0001, now + boomAt - 0.06);
+    sub.connect(lp); lp.connect(subG); subG.connect(ac.destination); sub.start(now); sub.stop(now + boomAt);
+
+    const bt = now + boomAt;
+    const boom = ac.createOscillator(), bg = ac.createGain();
+    boom.type = 'sine'; boom.frequency.setValueAtTime(195, bt); boom.frequency.exponentialRampToValueAtTime(28, bt + 0.95);
+    bg.gain.setValueAtTime(0.28, bt); bg.gain.exponentialRampToValueAtTime(0.0001, bt + 1.1);
+    boom.connect(bg); bg.connect(ac.destination); boom.start(bt); boom.stop(bt + 1.15);
+
+    const bt2 = bt + 0.42;
+    const b2 = ac.createOscillator(), bg2 = ac.createGain();
+    b2.type = 'sine'; b2.frequency.setValueAtTime(180, bt2); b2.frequency.exponentialRampToValueAtTime(34, bt2 + 0.65);
+    bg2.gain.setValueAtTime(0.22, bt2); bg2.gain.exponentialRampToValueAtTime(0.0001, bt2 + 0.72);
+    b2.connect(bg2); bg2.connect(ac.destination); b2.start(bt2); b2.stop(bt2 + 0.75);
+
+    [261.63, 392, 523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((f, idx) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = idx % 2 === 0 ? 'triangle' : 'sine';
+      const st = bt + 0.04 + idx * 0.045;
+      o.frequency.setValueAtTime(f, st);
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.048, st + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 1.7);
+      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 1.8);
+    });
+  } catch (e) {}
+}
+playAudio();
+
+const TOTAL_MS = 5800, durSec = 5.8, boomSec = 2.15, accent = '#ffda83';
+const startMs = performance.now();
+
+function drawKnight(cx, cy, t, hitFlash, chargeRatio) {
+  if (!actImgs.every(im => im.complete && im.naturalWidth > 0)) return;
+  const diveDur = 0.42;
+  let img = skinTier !== 5 ? actImgs[0] : actImgs[6], dy = 0, sx = 1.08, sy = 1.08, trails = [];
+
+  if (t < boomSec - diveDur) {
+    img = skinTier !== 5 ? actImgs[0] : actImgs[6];
+    const climb = easeOutCubic(seg(t, 0, 0.85));
+    const wb = Math.sin(t * 12.5);
+    dy = -climb * 175 + wb * 10;
+    sx = 1.08 + wb * 0.06; sy = 1.08 - wb * 0.05;
+  } else if (t < boomSec) {
+    img = skinTier !== 5 ? actImgs[1] : actImgs[7];
+    const dp = (t - (boomSec - diveDur)) / diveDur;
+    dy = -175 * (1 - easeInCubic(dp));
+    sx = 0.92; sy = 1.18;
+    for (let k = 1; k <= 4; k++) {
+      const pdp = Math.max(0, dp - k * 0.065);
+      trails.push({ dy: -175 * (1 - easeInCubic(pdp)), alpha: 0.44 - k * 0.09 });
+    }
+  } else if (t < boomSec + 1.05) {
+    img = actImgs[2];
+    const sp = (t - boomSec) / 1.05;
+    const imp = sp < 0.16 ? Math.sin((sp / 0.16) * Math.PI) : 0;
+    sx = 1.12 + imp * 0.22; sy = 1.12 - imp * 0.18; dy = imp * 9;
+  } else {
+    img = actImgs[3];
+    const rp = t - (boomSec + 1.05);
+    const pop = rp < 0.25 ? Math.sin((rp / 0.25) * Math.PI) * 0.10 : 0;
+    sx = 1.08 + pop; sy = 1.08 + pop + Math.sin(rp * 4) * 0.02;
+    dy = -Math.sin(rp * 4) * 3;
+  }
+
+  const pxScale = skinTier>5?160/img.naturalHeight:0.50, dw = img.naturalWidth * pxScale, dh = img.naturalHeight * pxScale;
+  const groundY = cy + 78;
+
+  const shScale = clamp(1 - Math.max(0, -dy) / 230);
+  ctx.save(); ctx.globalAlpha = 0.42 * shScale; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(cx, groundY + 4, 66 * shScale, 14 * shScale, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+  for (const tr of trails) {
+    ctx.save(); ctx.translate(cx, groundY + tr.dy); ctx.scale(sx, sy);
+    ctx.globalAlpha = clamp(tr.alpha); ctx.globalCompositeOperation = 'lighter';
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(img, -dw / 2, -dh, dw, dh); ctx.restore();
+  }
+
+  ctx.save(); ctx.translate(cx, groundY + dy); ctx.scale(sx, sy);
+  ctx.imageSmoothingEnabled = false;
+  ctx.shadowColor = t >= boomSec ? accent : '#69c6ff';
+  ctx.shadowBlur = t >= boomSec ? 30 : (12 + chargeRatio * 20 + hitFlash * 16);
+  ctx.drawImage(img, -dw / 2, -dh, dw, dh);
+  const flashA = t < boomSec ? hitFlash * 0.30 : (t - boomSec < 0.22 ? (1 - (t - boomSec) / 0.22) * 0.60 : 0);
+  if (flashA > 0.02) {
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp(flashA);
+    ctx.drawImage(img, -dw / 2, -dh, dw, dh);
+  }
+  ctx.restore();
+}
+
+function render(now) {
+  const elapsed = now - startMs, t = elapsed / 1000;
+  if (elapsed >= TOTAL_MS) {
+    ctx.clearRect(0, 0, W, H);
+    try { window.webkit.messageHandlers.supernova.postMessage({done: true}); } catch (e) {}
+    return;
+  }
+
+  const gAlpha = seg(t, 0, 0.22) * (1 - seg(t, durSec - 0.65, durSec));
+  ctx.clearRect(0, 0, W, H);
+
+  let shake = 0;
+  if (t >= boomSec && t < boomSec + 0.65) shake = (1 - seg(t, boomSec, boomSec + 0.65)) * 26;
+  else if (t > boomSec - 0.55 && t < boomSec - 0.14) shake = seg(t, boomSec - 0.55, boomSec - 0.14) * 7;
+  const cx = W / 2 + (Math.random() - 0.5) * 2 * shake;
+  const cy = H / 2 - 10 + (Math.random() - 0.5) * 2 * shake;
+
+  ctx.save(); ctx.globalAlpha = clamp(gAlpha);
+  const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.hypot(W, H) * 0.65);
+  bg.addColorStop(0, 'rgba(24,34,62,0.56)'); bg.addColorStop(0.55, 'rgba(9,14,28,0.72)'); bg.addColorStop(1, 'rgba(4,7,16,0.80)');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  const inVacuum = t >= boomSec - 0.16 && t < boomSec;
+
+  if (t < boomSec) {
+    for (let k = 0; k < 4; k++) {
+      const rp = (t * 1.5 + k / 4) % 1;
+      drawGlassRing(cx, cy, (1 - rp) * Math.min(W, H) * 0.52, 7.5, accent, '#ffffff', rp * 0.45 * (inVacuum ? 0.25 : 1));
+    }
+    let absorbedCount = 0, hitFlash = 0;
+    const absorbY = cy - 165 * easeOutCubic(seg(t, 0, 0.85));
+    for (const o of orbs) {
+      const startT = o.delay * 0.72, hitT = startT + Math.max(0.38, (boomSec - 0.36 - startT) * 0.85);
+      const flyP = seg(t, startT, hitT);
+      if (flyP <= 0) continue;
+      if (flyP < 1) {
+        const e = easeInCubic(flyP);
+        const ang = o.startAngle + o.spin * (1 - e) * 1.7;
+        const dist = o.startDist * (1 - e);
+        const absorbFade = flyP > 0.82 ? (1 - seg(flyP, 0.82, 1.0)) : 1.0;
+        const orad = o.r * (0.65 + 0.35 * Math.sin(flyP * Math.PI)) * (0.35 + 0.65 * absorbFade);
+        drawGlassOrb(cx + Math.cos(ang) * dist, absorbY + Math.sin(ang) * dist, orad, o.col, o.core, Math.min(1, flyP * 4) * absorbFade * 0.92, 2.3);
+      } else {
+        absorbedCount++;
+        const post = t - hitT;
+        if (post >= 0 && post < 0.26) {
+          const rp = post / 0.26; hitFlash = Math.max(hitFlash, 1 - rp);
+          drawGlassRing(cx, absorbY, 28 + easeOutCubic(rp) * 75, 3.2 * (1 - rp), o.col, '#ffffff', (1 - rp) * 0.45);
+        }
+      }
+    }
+    const chargeRatio = absorbedCount / orbs.length;
+    const auraR = 55 + chargeRatio * 145 + hitFlash * 24;
+    const cg = ctx.createRadialGradient(cx, absorbY, 4, cx, absorbY, auraR);
+    cg.addColorStop(0, 'rgba(255,255,255,' + (0.28 + chargeRatio * 0.62) + ')');
+    cg.addColorStop(0.38, accent + '88'); cg.addColorStop(1, accent + '00');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(cx, absorbY, auraR, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    drawKnight(cx, cy, t, hitFlash, chargeRatio);
+  } else {
+    const bt = t - boomSec;
+    const pf = 1 - seg(bt, 0.15, 2.3);
+    if (pf > 0) {
+      const pw = (1 - easeOutCubic(seg(bt, 0, 1.0)) * 0.45) * 360;
+      const pg = ctx.createLinearGradient(cx - pw, 0, cx + pw, 0);
+      pg.addColorStop(0, accent + '00'); pg.addColorStop(0.25, accent + '55'); pg.addColorStop(0.5, '#ffffffee');
+      pg.addColorStop(0.75, accent + '55'); pg.addColorStop(1, accent + '00');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp(pf * gAlpha);
+      ctx.fillStyle = pg; ctx.fillRect(cx - pw, 0, pw * 2, H); ctx.restore();
+    }
+    const maxShock = Math.hypot(W, H) * 0.72;
+    [{d:0,dur:1.05,c1:'#fffbe6',c2:'#ffda83',w:28},{d:0.14,dur:1.25,c1:'#c084fc',c2:'#69c6ff',w:20},{d:0.28,dur:1.45,c1:'#6ff5cf',c2:'#fb7185',w:14},{d:0.46,dur:1.55,c1:'#ffffff',c2:'#ffda83',w:22}].forEach(wc => {
+      const rp = seg(bt, wc.d, wc.d + wc.dur);
+      if (rp > 0 && rp < 1) drawGlassRing(cx, cy, easeOutExpo(rp) * maxShock, wc.w * (1 - rp * 0.65), wc.c1, wc.c2, (1 - rp) * 0.95 * gAlpha);
+    });
+    for (const o of orbs) {
+      const prog = seg(bt, 0, 2.4); if (prog >= 1) continue;
+      const dist = easeOutExpo(prog) * o.blastSpeed;
+      drawGlassOrb(cx + Math.cos(o.blastAngle) * dist, cy + Math.sin(o.blastAngle) * dist, o.r * (1.15 - prog * 0.55), o.col, o.core, Math.min(1, prog * 8) * (1 - prog) * 0.95 * gAlpha, 2.2);
+    }
+    const ba = seg(bt, 0.18, 0.6) * (1 - seg(t, durSec - 0.8, durSec));
+    if (ba > 0) {
+      for (const ao of afterOrbs) {
+        const ry = ao.y - bt * ao.vy, rx = ao.x + Math.sin(bt * 2.2 + ao.phase) * 20 + bt * ao.vx * 0.3;
+        if (ry >= -40 && ry <= H + 40) drawGlassOrb(rx, ry, ao.r, ao.col, ao.core, ba * 0.68 * gAlpha, 1.8);
+      }
+    }
+    const auraR = 210 + Math.sin(bt * 5) * 12;
+    const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, auraR);
+    aura.addColorStop(0, 'rgba(255,255,255,0.65)'); aura.addColorStop(0.35, accent + '44'); aura.addColorStop(1, accent + '00');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(cx, cy, auraR, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+    drawKnight(cx, cy, t, 0, 1);
+
+    const tp = easeOutCubic(seg(bt, 0.08, 0.48)), tf = tp * (1 - seg(t, durSec - 0.7, durSec));
+    const shownLv = Math.round(oldLv + deltaLv * easeOutCubic(seg(bt, 0.08, 1.05)));
+    ctx.save(); ctx.globalAlpha = clamp(tf * gAlpha); ctx.textAlign = 'center';
+    ctx.font = '900 24px "PingFang SC", sans-serif'; ctx.fillStyle = '#fff7d6'; ctx.shadowColor = accent; ctx.shadowBlur = 16;
+    ctx.fillText('✦  飞天俯冲 · 奇点核爆  ✦', cx, cy - 140 - (1 - tp) * 14);
+    const slam = 1 + (1 - tp) * 0.38;
+    ctx.save(); ctx.translate(cx, cy + 148); ctx.scale(slam, slam);
+    ctx.font = '900 58px Menlo, monospace';
+    const tg = ctx.createLinearGradient(0, -30, 0, 12);
+    tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.5, '#ffeb99'); tg.addColorStop(1, accent);
+    ctx.fillStyle = tg; ctx.shadowColor = accent; ctx.shadowBlur = 24;
+    ctx.fillText('LEVEL +' + deltaLv, 0, 0); ctx.restore();
+    ctx.font = '700 19px Menlo, "PingFang SC", monospace'; ctx.fillStyle = '#9fe8ff';
+    ctx.fillText('Lv.' + oldLv + ' → Lv.' + shownLv + '  ·  +' + gain.toLocaleString('en-US') + ' EXP', cx, cy + 184);
+    ctx.restore();
+
+    if (bt < 0.32) {
+      const fl = bt < 0.06 ? seg(bt, 0, 0.06) : (1 - seg(bt, 0.06, 0.32));
+      ctx.save(); ctx.globalAlpha = clamp(fl * 0.88); ctx.fillStyle = '#fff9eb'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+  }
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

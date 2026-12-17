@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100vw; height: 100vh;
+    overflow: hidden; background: transparent !important;
+    user-select: none; pointer-events: none;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+<body>
+<canvas id="fx"></canvas>
+<script>
+const request=window.__EVO
+const milestones=KNIGHTS.levels
+const steps=[]
+for(let i=request.oldTier+1;i<=request.newTier;i++){
+ steps.push({oldTier:i-1,newTier:i,oldLv:i===request.oldTier+1?request.oldLv:milestones[i-1],
+ newLv:i===request.newTier?request.newLv:milestones[i]})
+}
+function notify(payload){window.webkit?.messageHandlers?.evolution?.postMessage(payload)}
+let audio
+const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
+async function sequence(){
+ for(let n=0;n<steps.length;n++)await new Promise(done=>stage(steps[n],n,done))
+ if(audio)audio.close()
+ notify({done:true})
+}
+function stage(cfg,index,done){
+
+const EVOS = [
+  null,
+  { idx: 1, rar: 'R',   oldName: '初生冒险者', newName: '见习骑士',   oldSub: '木剑麻衣', newSub: '敏捷剑士 · 疾风突刺', c1: '#ffb763', c2: '#e2e8f0', climate: 'wind' },
+  { idx: 2, rar: 'SR',  oldName: '见习骑士',   newName: '白银骑士',   oldSub: '皮甲短剑', newSub: '重装铁骑 · 破甲重砸', c1: '#bceaff', c2: '#ffda83', climate: 'sparks' },
+  { idx: 3, rar: 'SSR', oldName: '白银骑士',   newName: '苍蓝骑士',   oldSub: '银灰板甲', newSub: '冰霜魔导 · 极光剑舞', c1: '#38bdf8', c2: '#818cf8', climate: 'snow' },
+  { idx: 4, rar: 'UR',  oldName: '苍蓝骑士',   newName: '皇家圣骑士', oldSub: '苍蓝披风', newSub: '皇家裁决 · 圣光封王', c1: '#ffda83', c2: '#60a5fa', climate: 'cross' },
+  { idx: 5, rar: 'EX',  oldName: '皇家圣骑士', newName: '神话骑士',   oldSub: '翼盔圣甲', newSub: '算力神王 · 神话觉醒', c1: '#fff1af', c2: '#c084fc', climate: 'feathers' }
+];
+const ALL_NAMES=KNIGHTS.names
+const ALL_SUBS=['木剑麻衣','皮甲短剑','银灰板甲','苍蓝披风','翼盔圣甲','算力神王','幽焰王冠','雷霆之环','赤焰龙翼','冰晶王冠','暗夜六翼','烈日狮铠','虚空星河','创世神环']
+for(let i=6;i<ALL_NAMES.length;i++)EVOS.push({idx:i,rar:KNIGHTS.ranks[i],newName:ALL_NAMES[i],newSub:ALL_SUBS[i],c1:KNIGHTS.colors[i],c2:KNIGHTS.colors[i-1],climate:['wind','cross','sparks','snow','feathers','cross','wind','feathers'][i-6]})
+const stand=i=>i>=5?KNIGHTS.frames[i-5]:'hero_stand_'+i+'.png'
+
+const newTier = Math.min(ALL_NAMES.length-1, Math.max(1, parseInt(cfg.newTier ?? '3', 10)));
+const oldTier = Math.min(newTier - 1, Math.max(0, parseInt(cfg.oldTier ?? String(newTier - 1), 10)));
+const oldLv = parseInt(cfg.oldLv ?? '59', 10);
+const newLv = parseInt(cfg.newLv ?? '60', 10);
+
+const evo = Object.assign({}, EVOS[newTier], {
+  oldLv, newLv,
+  oldName: ALL_NAMES[oldTier],
+  oldSub: ALL_SUBS[oldTier]
+});
+
+const oldSprite = new Image(); oldSprite.src = stand(oldTier);
+const newSprite = new Image(); newSprite.src = stand(newTier);
+const actSetOf = t => t === 5
+  ? [0,1,2,3].map(i => { const im = new Image(); im.src = 'act_' + i + '.png'; return im; })
+  : [0,1,2,3].map(i => { const im = new Image(); im.src = 't' + t + '_act_' + i + '.png'; return im; });
+const oldSet = actSetOf(oldTier);
+const newSet = actSetOf(newTier);
+// Unique full-screen choreography profile for every tier (Lv.10 -> Lv.1000)
+const CHOREO = {
+  1:  { lift: 110, xSwing:  40, diveRot:  0.10, slamS: 1.18, hoverAmp: 4,  hoverSpd: 4.0, ghosts: 1 },
+  2:  { lift: 125, xSwing: -35, diveRot: -0.10, slamS: 1.22, hoverAmp: 4,  hoverSpd: 3.8, ghosts: 1 },
+  3:  { lift: 140, xSwing:  55, diveRot:  0.14, slamS: 1.22, hoverAmp: 6,  hoverSpd: 4.2, ghosts: 2 },
+  4:  { lift: 155, xSwing: -45, diveRot: -0.12, slamS: 1.24, hoverAmp: 6,  hoverSpd: 4.0, ghosts: 2 },
+  5:  { lift: 175, xSwing:   0, diveRot:  0.00, slamS: 1.26, hoverAmp: 8,  hoverSpd: 4.2, ghosts: 2 },
+  6:  { lift: 150, xSwing: -75, diveRot: -0.18, slamS: 1.28, hoverAmp: 7,  hoverSpd: 3.6, ghosts: 3 }, // Lv.300 暗夜君王: 暗影斜闪跃斩
+  7:  { lift: 205, xSwing:   0, diveRot:  0.06, slamS: 1.34, hoverAmp: 8,  hoverSpd: 5.5, ghosts: 4 }, // Lv.400 雷霆战神: 九霄引雷垂直劈剑
+  8:  { lift: 195, xSwing:  85, diveRot:  0.22, slamS: 1.34, hoverAmp: 10, hoverSpd: 4.8, ghosts: 4 }, // Lv.500 烈焰龙骑: 炎龙炼狱螺旋俯冲
+  9:  { lift: 155, xSwing: -50, diveRot: -0.08, slamS: 1.26, hoverAmp: 6,  hoverSpd: 3.0, ghosts: 2 }, // Lv.600 冰霜帝王: 寒冰升腾贯穿裂地
+  10: { lift: 188, xSwing:  70, diveRot: -0.20, slamS: 1.30, hoverAmp: 12, hoverSpd: 3.8, ghosts: 3 }, // Lv.700 堕落天使: 六翼倒冲斜劈
+  11: { lift: 198, xSwing: -30, diveRot:  0.12, slamS: 1.32, hoverAmp: 9,  hoverSpd: 4.2, ghosts: 3 }, // Lv.800 太阳神王: 踏日凌空炽阳重斩
+  12: { lift: 170, xSwing:  95, diveRot:  0.16, slamS: 1.32, hoverAmp: 14, hoverSpd: 3.2, ghosts: 4 }, // Lv.900 虚空主宰: 虚空瞬移黑洞剑压
+  13: { lift: 225, xSwing:   0, diveRot:  0.00, slamS: 1.38, hoverAmp: 14, hoverSpd: 4.5, ghosts: 5 }  // Lv.1000 算力创世神: 万星飞升创世天罚
+};
+const ch = CHOREO[newTier] || CHOREO[5];
+
+const whiteCache = new Map();
+function getWhiteMask(img) {
+  if (!img || !img.complete || !img.naturalWidth) return null;
+  if (whiteCache.has(img.src)) return whiteCache.get(img.src);
+  const oc = document.createElement('canvas');
+  oc.width = img.naturalWidth; oc.height = img.naturalHeight;
+  const octx = oc.getContext('2d');
+  octx.drawImage(img, 0, 0);
+  octx.globalCompositeOperation = 'source-in';
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, oc.width, oc.height);
+  whiteCache.set(img.src, oc);
+  return oc;
+}
+
+const canvas = document.getElementById('fx');
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+const W = window.innerWidth, H = window.innerHeight;
+canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+const ctx = canvas.getContext('2d');
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+const clamp = v => Math.min(1, Math.max(0, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo3 = t => 1 - Math.pow(1 - t, 3);
+const ei3 = t => t * t * t;
+const eoE = t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+
+function drawGlassOrb(x, y, r, col, core, a, gs = 2.0) {
+  if (r <= 0.5 || a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = clamp(a); ctx.globalCompositeOperation = 'lighter';
+  const b = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * gs);
+  b.addColorStop(0, core + 'cc'); b.addColorStop(0.45, col + '55'); b.addColorStop(1, col + '00');
+  ctx.fillStyle = b; ctx.beginPath(); ctx.arc(x, y, r * gs, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  const s = ctx.createRadialGradient(x - r * 0.28, y - r * 0.28, r * 0.05, x, y, r);
+  s.addColorStop(0, 'rgba(255,255,255,.88)'); s.addColorStop(0.28, core + '88');
+  s.addColorStop(0.72, col + '33'); s.addColorStop(0.92, col + 'aa'); s.addColorStop(1, 'rgba(255,255,255,.72)');
+  ctx.fillStyle = s; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(0.8, r * 0.06);
+  ctx.beginPath(); ctx.arc(x, y, r * 0.96, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.32, y - r * 0.34, r * 0.26, r * 0.13, -Math.PI / 4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawGlassRing(x, y, r, w, c1, c2, a) {
+  if (r <= 1 || a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = clamp(a); ctx.globalCompositeOperation = 'lighter';
+  const gr = ctx.createRadialGradient(x, y, Math.max(0, r - w), x, y, r + w * 0.8);
+  gr.addColorStop(0, c1 + '00'); gr.addColorStop(0.45, c1 + 'aa');
+  gr.addColorStop(0.65, '#ffffffdd'); gr.addColorStop(0.85, c2 + '88'); gr.addColorStop(1, c2 + '00');
+  ctx.strokeStyle = gr; ctx.lineWidth = w * 2;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+function playAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = audio ||= new AC(); ac.resume();
+    const now = ac.currentTime, boomAt = 2.15;
+    for (let i = 0; i < 10; i++) {
+      const st = now + 0.10 + (i / 10) * 1.15;
+      const o = ac.createOscillator(), g = ac.createGain();
+      const f = 420 * Math.pow(1.07, i);
+      o.type = 'sine'; o.frequency.setValueAtTime(f, st); o.frequency.exponentialRampToValueAtTime(f * 1.22, st + 0.14);
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.024, st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.16);
+      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.18);
+    }
+    [1.38, 1.56, 1.71, 1.83, 1.93].forEach((ht, k) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(110 + k * 25, now + ht); o.frequency.exponentialRampToValueAtTime(55, now + ht + 0.09);
+      g.gain.setValueAtTime(0.11 + k * 0.02, now + ht); g.gain.exponentialRampToValueAtTime(0.0001, now + ht + 0.11);
+      o.connect(g); g.connect(ac.destination); o.start(now + ht); o.stop(now + ht + 0.12);
+    });
+    const bt = now + boomAt;
+    const bm = ac.createOscillator(), bg = ac.createGain();
+    bm.type = 'sine'; bm.frequency.setValueAtTime(185, bt); bm.frequency.exponentialRampToValueAtTime(30, bt + 0.85);
+    bg.gain.setValueAtTime(0.26, bt); bg.gain.exponentialRampToValueAtTime(0.0001, bt + 0.95);
+    bm.connect(bg); bg.connect(ac.destination); bm.start(bt); bm.stop(bt + 1.0);
+
+    [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.5].slice(0, 3 + evo.idx).forEach((f, idx) => {
+      const o = ac.createOscillator(), g = ac.createGain(), st = bt + 0.04 + idx * 0.05;
+      o.type = idx % 2 === 0 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(f * Math.pow(2,([0,0,0,0,0,0,-5,2,-3,5,-7,4,-2,7][newTier])/12), st);
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.046, st + 0.07);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 1.7);
+      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 1.8);
+    });
+  } catch (e) {}
+}
+
+
+let seed = 3100 + evo.idx * 271;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+const orbs = Array.from({length: 68}, (_, i) => {
+  const a = rnd() * Math.PI * 2;
+  return {
+    sa: a, sd: Math.hypot(W, H) * (0.42 + rnd() * 0.35),
+    r: 8 + rnd() * 17, del: rnd() * 0.50,
+    sp: (rnd() > 0.5 ? 1 : -1) * (1.2 + rnd() * 1.8),
+    col: i % 2 === 0 ? evo.c1 : evo.c2, core: '#ffffff',
+    ba: a + (rnd() - 0.5) * 0.6, bs: 260 + rnd() * 620
+  };
+});
+
+const shards = Array.from({length: 44}, () => {
+  const a = rnd() * Math.PI * 2;
+  return { a, sp: 180 + rnd() * 440, sz: 7 + rnd() * 14, rot: rnd() * Math.PI, vrot: (rnd() - 0.5) * 11, col: rnd() > 0.45 ? evo.c1 : '#ffffff' };
+});
+
+const climateParts = Array.from({length: 85}, () => ({
+  x: rnd() * W, y: -rnd() * H * 0.6,
+  vx: evo.climate === 'wind' ? (420 + rnd() * 380) : (rnd() - 0.5) * 60,
+  vy: evo.climate === 'wind' ? (-40 + rnd() * 80) : (60 + rnd() * 120),
+  sz: 4 + rnd() * 11, rot: rnd() * Math.PI * 2, vrot: (rnd() - 0.5) * 3.5, ph: rnd() * Math.PI * 2
+}));
+
+const durSec = 5.2, boomSec = 2.15, cocoonStart = 1.35;
+// Geometry is recomputed from local time. All stages use a common focal point.
+function signature(x,y,t,alpha) {
+ const k=newTier,b=t-boomSec,c=ctx,pi=Math.PI,T=pi*2,S=Math.sin,C=Math.cos
+ const a=seg(t,.14,1.48),open=eo3(seg(b,0,.82)),wind=seg(b,1.52,2.98)
+ const col=evo.c1, accent=['#9e45fe','#358cff','#ff460b','#33d8ee','#e11c50','#ffa42a','#ac5aff','#92faff'][k-6]
+ c.save();c.translate(x,y);c.scale(Math.min(1,W/730,H/580),Math.min(1,W/730,H/580))
+ const opacity=alpha*(1-wind*.9)*(.28+.72*a)
+ function line(points,color,width,op=1,fill=false){
+  c.globalAlpha=opacity*op;c.lineWidth=width;c.strokeStyle=color;c.fillStyle=color
+  c.beginPath();for(let j=0;j<points.length;j+=2)c.lineTo(points[j],points[j+1])
+  if(fill){c.closePath();c.fill()}else c.stroke()
+ }
+ function ring(r,h,angle,color,w,o,start=0,end=T){
+  c.globalAlpha=opacity*o;c.lineWidth=w;c.strokeStyle=color;c.beginPath()
+  c.ellipse(0,0,r,h,angle,start,end);c.stroke()
+ }
+ function spark(px,py,s,color){
+  line([px-s,py,px-s*.18,py-s*.2,px,py-1.5*s,px+s*.18,py-s*.2,px+s,py,px+s*.18,py+s*.2,px,py+1.5*s,px-s*.18,py+s*.2],color,1,.92,true)
+ }
+ function spin(theta,fn){c.save();c.rotate(theta);fn();c.restore()}
+ const sides=[-1,1],charge=1-seg(t,1.35,2.14),r=78+charge*115+open*64
+ c.lineJoin='round'
+ if(k===6){
+  // Two crescents converge, then open into a crown above a shadow rift.
+  for(const s of sides){
+   c.save();c.scale(s,1);c.translate(22+116*charge+92*open,0);c.rotate(.18*S(t*2))
+   c.beginPath();c.moveTo(0,-134);c.bezierCurveTo(160,-68,84,96,-30,123)
+   c.bezierCurveTo(46,70,80,-30,0,-134);c.fillStyle=accent;c.globalAlpha=opacity*.78;c.fill()
+   c.strokeStyle='#ecbeff';c.lineWidth=2;c.stroke();c.restore()
+  }
+  for(let j=0;j<12;j++)spin(j*T/12+t*.34,()=>{line([r,0,r+28,8,r+50,0,r+28,-8],j%2?col:accent,1,.7,true)})
+ }else if(k===7){
+  // Branching electric channels anchored to orbiting nodes.
+  for(let j=0;j<6;j++){
+   let theta=j*T/6+t*.48,d=100+charge*145+open*85
+   spin(theta,()=>{
+    const arc=[]
+    for(let i=0;i<=22;i++){
+     let p=i/22,v=S(i*97.11+j*5.1+Math.floor(t*8)*73)*21*S(pi*p)
+     arc.push(d*p,v)
+     if(i%6===3)line([d*p,v,d*p+20,v-16,d*p+25,v-11,d*p+46,v-38],col,1,.6)
+    }
+    line(arc,accent,8,.37);line(arc,'#dcffff',2,.95);spark(d,0,12,'#fff')
+   })
+  }
+  for(let s of sides)ring(230,72,s*.36,col,2,.72,t*3,t*3+4.6)
+ }else if(k===8){
+  // Cinematic Crimson Dragon Inferno: blazing dragon aura, twin helix fire vortex, radiant phoenix-dragon wings & meteor embers
+  c.save(); c.globalCompositeOperation='lighter';
+  // 1) Blazing crimson-gold core halo
+  const coreR = 135 + open * 165 + S(t * 7) * 14;
+  const cg7 = c.createRadialGradient(0, -10, 14, 0, -10, coreR);
+  cg7.addColorStop(0, 'rgba(255,252,224,' + (opacity * .78) + ')');
+  cg7.addColorStop(.28, 'rgba(255,154,32,' + (opacity * .58) + ')');
+  cg7.addColorStop(.62, 'rgba(225,29,72,' + (opacity * .34) + ')');
+  cg7.addColorStop(1, 'rgba(180,20,20,0)');
+  c.fillStyle = cg7; c.beginPath(); c.arc(0, -10, coreR, 0, T); c.fill();
+
+  // 2) Twin counter-rotating Dragon Fire Seal Rings + 16 Solar-Flame Blades
+  ring(105 + open * 72, 105 + open * 72, 0, '#ff6b2b', 4, .82, t * 1.4, t * 1.4 + 4.8);
+  ring(126 + open * 84, 126 + open * 84, 0, '#fde047', 2.2, .9, -t * 1.9, -t * 1.9 + 5.2);
+  ring(195 + open * 55, 62 + open * 16, .18, '#fb923c', 3, .72, t * 2.4, t * 2.4 + 4.5);
+  ring(195 + open * 55, 62 + open * 16, -.18, '#f43f5e', 2.5, .68, -t * 2.1, -t * 2.1 + 4.5);
+  for(let j=0;j<16;j++){
+   spin(j*T/16 + t*.45, ()=>{
+    const rb = 96 + open * 68, rl = (j%2===0 ? 84 : 46) * (.45 + open*.75) + S(t*9+j)*10;
+    const fg = c.createLinearGradient(rb, 0, rb+rl, 0);
+    fg.addColorStop(0, '#fff7cc'); fg.addColorStop(.45, '#ff7a18'); fg.addColorStop(1, 'rgba(225,29,72,0)');
+    c.fillStyle = fg; c.globalAlpha = opacity * .9;
+    c.beginPath(); c.moveTo(rb, -9); c.quadraticCurveTo(rb+rl*.55, -14, rb+rl, 0);
+    c.quadraticCurveTo(rb+rl*.55, 14, rb, 9); c.closePath(); c.fill();
+   });
+  }
+
+  // 3) Double-Helix Dragon Flame Vortex spiraling skyward
+  for(let h=0;h<2;h++){
+   c.beginPath();
+   for(let i=0;i<=40;i++){
+    const p = i/40, yv = 135 - p * 310;
+    const rad = (44 + open * 95) * (1 - p * .35) + S(p*8 - t*7)*12;
+    const ang = p * 8.5 - t * 6.5 + h * pi;
+    const xv = C(ang) * rad;
+    if(i===0) c.moveTo(xv, yv); else c.lineTo(xv, yv);
+   }
+   c.strokeStyle = h===0 ? '#fb923c' : '#f43f5e'; c.lineWidth = 11; c.globalAlpha = opacity * .42; c.stroke();
+   c.strokeStyle = '#fff5c2'; c.lineWidth = 3; c.globalAlpha = opacity * .92; c.stroke();
+  }
+
+  // 4) Luminous Sweeping Dragon Wings with fiery feather arcs & glowing wingbones
+  for(const s of sides){
+   c.save(); c.scale(s, 1);
+   const lift = S(t * 5.2) * 26, span = 82 + charge * 70 + open * 185;
+   const elbow = [span * .62, -82 - 74 * open + lift];
+   for(let j=0;j<6;j++){
+    const tip = i => [span * (1.28 - i * .16), -118 + 48 * i + lift - i * i * 2.2];
+    const [u,v] = tip(j), [w,z] = tip(j+1);
+    const wg = c.createLinearGradient(elbow[0], elbow[1], u, v);
+    wg.addColorStop(0, 'rgba(255,244,180,.85)'); wg.addColorStop(.45, 'rgba(255,92,24,.72)'); wg.addColorStop(1, 'rgba(225,29,72,.18)');
+    c.fillStyle = wg; c.globalAlpha = opacity * .82;
+    c.beginPath(); c.moveTo(elbow[0], elbow[1]); c.lineTo(u, v);
+    c.quadraticCurveTo((u+w)/2 - 18, (v+z)/2 - 22, w, z); c.closePath(); c.fill();
+    line([28, 22, ...elbow, u, v], '#ffe082', 2.8, .96);
+    spark(u, v, 8, '#fff6cc');
+   }
+   c.restore();
+  }
+
+  // 5) 56 High-Velocity Meteor Embers & Glowing Sparks bursting outward
+  for(let j=0;j<56;j++){
+   const v = (t * (.75 + (j%5) * .18) + j * .618) % 1;
+   const ang = j * 2.39996 + S(t*2 + j) * .25;
+   const dist = 35 + eo3(v) * (220 + open * 150);
+   const px = C(ang) * dist, py = S(ang) * dist * .78 - v * 75;
+   const px0 = C(ang) * Math.max(10, dist - 28), py0 = S(ang) * Math.max(10, dist - 28) * .78 - v * 65;
+   c.strokeStyle = j%3===0 ? '#ffffff' : j%3===1 ? '#fde047' : '#ff5722';
+   c.lineWidth = (j%3===0 ? 2.8 : 2.0) * (1 - v * .6);
+   c.globalAlpha = opacity * (1 - v) * .95;
+   c.beginPath(); c.moveTo(px0, py0); c.lineTo(px, py); c.stroke();
+   if(j%4===0) spark(px, py, 5 * (1 - v * .5), '#fff8d6');
+  }
+  c.restore();
+ }else if(k===9){
+  // A faceted ice shell fractures into radial crystal clusters.
+  for(let j=0;j<20;j++){
+   let u=j*T/20
+   spin(u+t*.08,()=>{
+    let base=32+open*65+charge*97,len=(j%2?108:64)*a
+    let tip=base+len+S(t*3+j)*6
+    line([base,-7,base+28,-18,tip,0,base+28,18,base,7],accent,1,.65,true)
+    line([base+28,-18,tip,0,base+53,4],'#e7ffff',1,.96,true)
+    line([base+28,18,tip,0,base+53,4],'#087cbc',1,.87,true)
+    line([base,0,tip,0],col,1)
+   })
+  }
+  for(let j=0;j<6;j++)spin(j*pi/3-t*.14,()=>{line([r,0,r+92,0],col,2);for(let m of [40,62])for(let s of sides)line([r+m,0,r+m+20,s*20],col,2)})
+ }else if(k===10){
+  // Three pairs of feather fans unfold from the back, lower wings last.
+  for(const s of sides)for(let m=0;m<3;m++){
+   c.save();c.scale(s,1);c.translate(14,8)
+   const unfurl=eo3(seg(b,.13*m,.65+.13*m))
+   c.rotate(-1.25+.65*m+unfurl*.48+S(t*3+m)*.08)
+   for(let j=0;j<11;j++)spin(j*.063,()=>{
+    let len=(230-33*m-6*j)*(.33+.67*unfurl+.38*charge)
+    line([12,0,len*.64,-14,len+12,-18,len*.75,5,35,10],'#150e23',1,1,true)
+    line([len*.56,-11,len+12,-18,len*.75,5],j%2?'#bc183c':'#661334',1,.89,true)
+    line([35,4,len+12,-18],col,1,.85)
+   })
+   c.restore()
+  }
+  for(let j=0;j<7;j++)ring(r,r,0,col,3,.8,j*T/7+t*.39,j*T/7+t*.39+.6)
+ }else if(k===11){
+  // Solar disc, radial blades and counter-rotating dial.
+  for(let j=0;j<32;j++)spin(j*T/32+t*.29,()=>{
+   let w=96+open*24+charge*23,z=w+(j%4===0?119:j%2?32:65)
+   line([w,-10,z,0,w,10],accent,1,.9,true);line([w,-10,z,0,w,1],'#fff0ae',1,.93,true)
+  })
+  for(let j=0;j<3;j++)ring(98+j*9,98+j*9,0,col,j===1?5:1,.95)
+  for(let j=0;j<80;j++)spin(j*T/80-t*.38,()=>line([174,0,180+8*(j%5===0),0],col,2,.78))
+ }else if(k===12){
+  // Accretion disc: fast inner paths, slow outer orbits, perspective tilt.
+  c.rotate(-.33)
+  c.beginPath();c.arc(0,0,r*.63,0,T);c.globalAlpha=opacity;c.fillStyle='#070319';c.fill()
+  for(let j=0;j<110;j++){
+   const rad=r*.65+(j%37)*4.8,angle=j*7.3+t*720/rad
+   ring(rad,rad*.31,0,j%3?accent:'#edccff',j%4+1,.52,angle,angle+.18+(j%11)*.026)
+  }
+  ring(r*.66,r*.66,0,'#b968ff',5,.9)
+  for(let j=0;j<6;j++)spark(230*C(t+j*pi/3),73*S(t+j*pi/3),8,'#eedcff')
+ }else if(k===13){
+  // Eight earlier forms become orbiting stars. Their paths resolve into a celestial seal.
+  for(let j=0;j<8;j++){
+   const theta=j*pi/4+t*.42+2*open,D=charge*134+62+open*133
+   let u=D*C(theta),v=D*S(theta)*.62
+   const hue=KNIGHTS.colors[5+j]
+   line([u,v,D*C(theta+pi*.75),D*S(theta+pi*.75)*.62],hue,1,.67)
+   spark(u,v,14,hue);spark(u,v,6,'#fff')
+   for(let i=1;i<=24;i++)spark(D*C(theta-i*.021),D*S(theta-i*.021)*.62,3-i*.11,hue)
+  }
+  for(let j=0;j<3;j++)ring(235,92+.2*r,j*pi/3+t*.18,j===0?col:j===1?'#bdc3ff':'#8cffff',1.6,.78)
+  for(let i=0;i<48;i++)spin(i*T/48-t*.18,()=>line([112,0,128+(i%6===0?70:0),0],col,1.5,.7))
+ }
+ c.restore()
+}
+
+let startMs,hit=false,beat=0
+const reduced=quiet||request.reduced
+const namesFX=['','','','','','','幽月合冠','雷霆降临','炎龙展翼','碎冰加冕','六翼觉醒','日轮升起','星河坍缩','万星创世']
+
+
+function frame(now) {
+  const elapsed = now - startMs, t = reduced?3.6:elapsed / 1000;
+  if(!reduced&&t>=boomSec&&!hit){hit=true;notify({impact:true})}
+  if(!reduced&&beat<3&&t>=[1.36,1.62,1.86][beat]&&t<boomSec){beat++;notify({beat:true})}
+  if (elapsed >= (reduced?1300:durSec * 1000)) {
+    ctx.clearRect(0, 0, W, H);
+    done();
+    return;
+  }
+
+  const gA = seg(t, 0, 0.24) * (1 - seg(t, durSec - 0.65, durSec));
+  ctx.clearRect(0, 0, W, H);
+
+  let sh = 0;
+  if (t >= boomSec && t < boomSec + 0.58) sh = (1 - seg(t, boomSec, boomSec + 0.58)) * (7 + Math.min(6,evo.idx));
+  const cx = W / 2 + (Math.random() - 0.5) * 2 * sh;
+  const cy = H / 2 - 18 + (Math.random() - 0.5) * 2 * sh;
+  const groundY = cy + 78;
+
+  ctx.save(); ctx.globalAlpha = clamp(gA);
+  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.hypot(W, H) * 0.65);
+  bg.addColorStop(0, 'rgba(12, 18, 38, 0.96)');
+  bg.addColorStop(0.55, 'rgba(7, 12, 26, 0.93)');
+  bg.addColorStop(1, 'rgba(3, 6, 15, 0.89)');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  if(steps.length>1){
+    ctx.save();ctx.textAlign='center';ctx.fillStyle='#ceeaff';ctx.font='bold 13px monospace'
+    ctx.fillText((index+1)+' / '+steps.length+'   ·   Lv.'+milestones[newTier],W/2,36)
+    ctx.restore()
+  }
+  if (t < boomSec) {
+    if(newTier>=6)signature(cx,cy,t,gA)
+    const progress=seg(t,.14,2.03)
+    ctx.save();ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 18px monospace'
+    ctx.fillText('Lv.'+Math.floor(oldLv+(newLv-oldLv)*progress*progress),cx,cy-154)
+    ctx.fillStyle='#172034';ctx.fillRect(cx-90,cy-140,180,6)
+    ctx.fillStyle=evo.c1;ctx.fillRect(cx-90,cy-140,180*progress,6);ctx.restore()
+
+    const inCocoon = t >= cocoonStart;
+    const cp = inCocoon ? seg(t, cocoonStart, boomSec - 0.14) : 0;
+    const inVac = t >= boomSec - 0.14;
+
+    for (let k = 0; k < 3; k++) {
+      const rp = (t * 1.1 + k / 3) % 1;
+      drawGlassRing(cx, cy, (1 - rp) * Math.min(W, H) * 0.48, 5, evo.c1, evo.c2, rp * 0.42 * (inVac ? 0.2 : 1));
+    }
+
+    let ac = 0, hf = 0;
+    for (const o of orbs) {
+      const st = o.del * 0.68, ht = st + Math.max(0.35, (cocoonStart + 0.15 - st) * 0.85);
+      const fp = seg(t, st, ht);
+      if (fp <= 0) continue;
+      if (fp < 1) {
+        const e = ei3(fp), ang = o.sa + o.sp * (1 - e) * 1.4, dist = o.sd * (1 - e);
+        const af = fp > 0.82 ? (1 - seg(fp, 0.82, 1)) : 1;
+        drawGlassOrb(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, o.r * (0.4 + 0.6 * af), o.col, o.core, Math.min(1, fp * 4) * af * 0.9, 2.0);
+      } else {
+        ac++;
+        const pt = t - ht;
+        if (pt >= 0 && pt < 0.25) {
+          const rp = pt / 0.25; hf = Math.max(hf, 1 - rp);
+          drawGlassRing(cx, cy, 28 + eo3(rp) * 70, 3 * (1 - rp), o.col, '#ffffff', (1 - rp) * 0.45);
+        }
+      }
+    }
+
+    const cr = ac / orbs.length, ar = 55 + cr * 95 + cp * 90;
+    const cg = ctx.createRadialGradient(cx, cy, 6, cx, cy, ar);
+    cg.addColorStop(0, 'rgba(255,255,255,' + (0.35 + cp * 0.62) + ')');
+    cg.addColorStop(0.45, evo.c1 + '77'); cg.addColorStop(1, evo.c1 + '00');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(cx, cy, ar, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+    const hasNewAct = newSet.every(im => im.complete && im.naturalWidth > 0);
+    const hasOldAct = oldSet.every(im => im.complete && im.naturalWidth > 0);
+    const leapP = seg(t, cocoonStart, boomSec - 0.24); // 1.35 -> 1.91s: skyward leap!
+    const diveP = seg(t, boomSec - 0.24, boomSec);     // 1.91 -> 2.15s: meteor blade dive!
+    let curBase, preX = 0, preY = 0, preRot = 0, preScale = 1;
+    if (t < cocoonStart) {
+      // Charge phase: sword raised absorbing glass bubbles
+      curBase = hasOldAct ? oldSet[0] : oldSprite;
+      preY = -cr * 16;
+      preScale = 1 + hf * 0.06;
+    } else if (diveP <= 0) {
+      // Skyward leap phase: transform mid-air into new skin leaping high!
+      const useNew = leapP > 0.38;
+      curBase = useNew ? (hasNewAct ? newSet[1] : newSprite) : (hasOldAct ? oldSet[1] : oldSprite);
+      const arc = eo3(leapP);
+      preY = -16 - arc * ch.lift;
+      preX = Math.sin(leapP * Math.PI) * ch.xSwing;
+      preRot = Math.sin(leapP * Math.PI) * (ch.diveRot * 0.65);
+      preScale = 1.04 + arc * 0.14;
+    } else {
+      // Meteor dive phase: slamming sword downward to earth!
+      curBase = hasNewAct ? newSet[2] : newSprite;
+      const d = ei3(diveP);
+      preY = -(16 + ch.lift) * (1 - d);
+      preX = ch.xSwing * 0.18 * (1 - d);
+      preRot = ch.diveRot * (1 - d * 0.7);
+      preScale = 1.18 - d * 0.06;
+    }
+    if (curBase && curBase.complete && curBase.naturalWidth) {
+      const targetH = newTier >= 5 ? 195 : 172;
+      const ps = targetH / curBase.naturalHeight, dw = curBase.naturalWidth * ps, dh = curBase.naturalHeight * ps;
+      // Draw dynamic afterimages during leap & dive!
+      if (inCocoon && ch.ghosts > 0) {
+        for (let g = 1; g <= ch.ghosts; g++) {
+          const lag = g * 0.09;
+          const gy = diveP > 0 ? preY - g * 34 : preY + g * 24;
+          const gx = preX * (1 - lag);
+          ctx.save();
+          ctx.translate(cx + gx, groundY + gy);
+          ctx.rotate(preRot);
+          ctx.scale(preScale * (1 - g * 0.04), preScale * (1 - g * 0.04));
+          ctx.globalAlpha = clamp((0.36 / g) * (diveP > 0 ? 1.25 : 0.85));
+          ctx.imageSmoothingEnabled = false;
+          ctx.shadowColor = evo.c1; ctx.shadowBlur = 22;
+          ctx.drawImage(curBase, -dw / 2, -dh, dw, dh);
+          ctx.restore();
+        }
+      }
+      ctx.save();
+      ctx.translate(cx + preX, groundY + preY);
+      ctx.rotate(preRot);
+      ctx.scale(preScale, preScale);
+      ctx.imageSmoothingEnabled = false;
+      ctx.shadowColor = diveP > 0 ? evo.c1 : '#ffffff';
+      ctx.shadowBlur = 20 + cp * 40;
+      ctx.drawImage(curBase, -dw / 2, -dh, dw, dh);
+      const mask = getWhiteMask(curBase);
+      if (mask && (inCocoon || hf > 0.1)) {
+        ctx.globalAlpha = clamp(diveP > 0 ? (0.45 * (1 - diveP)) : (inCocoon ? Math.sin(leapP * Math.PI) * 0.72 : hf * 0.35));
+        ctx.drawImage(mask, -dw / 2, -dh, dw, dh);
+      }
+      ctx.restore();
+    }
+
+    if (inCocoon) {
+      for (let r = 0; r < 2; r++) {
+        ctx.save(); ctx.translate(cx, cy - 10); ctx.rotate(t * (r === 0 ? 5.5 : -7.5)); ctx.scale(1, 0.34);
+        ctx.strokeStyle = r === 0 ? '#ffffff' : evo.c1; ctx.lineWidth = 3.5; ctx.globalAlpha = clamp(cp * 0.95);
+        ctx.beginPath(); ctx.arc(0, 0, 125 * (1 - cp * 0.52), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+    }
+  } else {
+    const bt = t - boomSec;
+    const pf = 1 - seg(bt, 0.15, 2.2);
+    if (pf > 0) {
+      const pw = (1 - eo3(seg(bt, 0, 1.0)) * 0.45) * (evo.idx >= 4 ? 260 : 165);
+      const pg = ctx.createLinearGradient(cx - pw, 0, cx + pw, 0);
+      pg.addColorStop(0, evo.c1 + '00'); pg.addColorStop(0.28, evo.c1 + '55');
+      pg.addColorStop(0.5, '#ffffffee'); pg.addColorStop(0.72, evo.c1 + '55'); pg.addColorStop(1, evo.c1 + '00');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp(pf * gA);
+      ctx.fillStyle = pg; ctx.fillRect(cx - pw, 0, pw * 2, H);
+      if (evo.climate === 'cross' || evo.climate === 'feathers') {
+        const ph = pw * 0.42;
+        const hg = ctx.createLinearGradient(0, cy - ph, 0, cy + ph);
+        hg.addColorStop(0, evo.c1 + '00'); hg.addColorStop(0.5, '#ffffffcc'); hg.addColorStop(1, evo.c1 + '00');
+        ctx.fillStyle = hg; ctx.fillRect(0, cy - ph, W, ph * 2);
+      }
+      ctx.restore();
+    }
+
+    const maxS = Math.hypot(W, H) * 0.72;
+    [{d:0,du:1.0,c1:'#ffffff',c2:evo.c1,w:24},{d:0.14,du:1.2,c1:evo.c1,c2:evo.c2,w:16},{d:0.28,du:1.35,c1:evo.c2,c2:'#ffffff',w:10}].forEach(wc => {
+      const rp = seg(bt, wc.d, wc.d + wc.du);
+      if (rp > 0 && rp < 1) drawGlassRing(cx, cy, eoE(rp) * maxS, wc.w * (1 - rp * 0.65), wc.c1, wc.c2, (1 - rp) * 0.95 * gA);
+    });
+
+    for (const s of shards) {
+      const sp = seg(bt, 0, 1.35); if (sp >= 1) continue;
+      const dist = eoE(sp) * s.sp;
+      ctx.save(); ctx.translate(cx + Math.cos(s.a) * dist, cy + Math.sin(s.a) * dist);
+      ctx.rotate(s.rot + bt * s.vrot); ctx.globalAlpha = clamp((1 - sp) * 0.95 * gA); ctx.fillStyle = s.col;
+      ctx.beginPath(); ctx.moveTo(0, -s.sz); ctx.lineTo(s.sz * 0.55, 0); ctx.lineTo(0, s.sz); ctx.lineTo(-s.sz * 0.55, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+
+    for (const o of orbs) {
+      const pr = seg(bt, 0, 2.0); if (pr >= 1) continue;
+      const dist = eoE(pr) * o.bs;
+      drawGlassOrb(cx + Math.cos(o.ba) * dist, cy + Math.sin(o.ba) * dist, o.r * (1.1 - pr * 0.5), o.col, o.core, Math.min(1, pr * 8) * (1 - pr) * 0.9 * gA, 2.0);
+    }
+
+    const ca = seg(bt, 0.15, 0.55) * (1 - seg(t, durSec - 0.75, durSec));
+    if (ca > 0) {
+      for (const p of climateParts) {
+        const px = (p.x + bt * p.vx + W * 2) % (W + 80) - 40;
+        const py = (p.y + bt * p.vy + H * 2) % (H + 80) - 40;
+        ctx.save(); ctx.globalAlpha = clamp(ca * 0.85 * gA);
+        if (evo.climate === 'wind') {
+          ctx.strokeStyle = p.ph > 3 ? '#ffffff' : evo.c1; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(px - p.sz * 4, py); ctx.lineTo(px + p.sz * 4, py); ctx.stroke();
+        } else if (evo.climate === 'sparks') {
+          ctx.translate(px, py); ctx.rotate(p.rot + bt * 6);
+          ctx.fillStyle = p.ph > 3 ? '#ffda83' : '#bceaff'; ctx.fillRect(-p.sz * 0.8, -1.5, p.sz * 1.6, 3);
+        } else if (evo.climate === 'snow') {
+          ctx.translate(px + Math.sin(bt * 2 + p.ph) * 24, py); ctx.rotate(p.rot + bt * p.vrot);
+          ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.6;
+          for (let k = 0; k < 3; k++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-p.sz * 0.7, 0); ctx.lineTo(p.sz * 0.7, 0); ctx.stroke(); }
+        } else if (evo.climate === 'cross') {
+          ctx.translate(px, H - py); ctx.fillStyle = p.ph > 2 ? '#ffda83' : '#93c5fd';
+          ctx.fillRect(-1.2, -p.sz * 0.8, 2.4, p.sz * 1.6); ctx.fillRect(-p.sz * 0.6, -1.2, p.sz * 1.2, 2.4);
+        } else {
+          ctx.translate(px + Math.sin(bt * 2.2 + p.ph) * 32, py);
+          ctx.rotate(Math.sin(bt * 2 + p.ph) * 0.65 + 0.4);
+          ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#fff1af'; ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.ellipse(0, 0, p.sz * 1.15, p.sz * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    const ar = 185 + Math.sin(bt * 5) * 14;
+    const au = ctx.createRadialGradient(cx, cy, 12, cx, cy, ar);
+    au.addColorStop(0, 'rgba(255,255,255,0.72)'); au.addColorStop(0.38, evo.c1 + '44'); au.addColorStop(1, evo.c1 + '00');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = au;
+    ctx.beginPath(); ctx.arc(cx, cy, ar, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+    if(newTier>=6)signature(cx,cy,t,gA);
+    // Ground-impact shockwave crescent at sword slam moment!
+    if (bt < 0.65) {
+      const sp = seg(bt, 0, 0.65);
+      ctx.save();
+      ctx.translate(cx, groundY - 6);
+      ctx.scale(1, 0.28);
+      drawGlassRing(0, 0, 30 + eoE(sp) * 320, 22 * (1 - sp), '#ffffff', evo.c1, (1 - sp) * 0.95 * gA);
+      ctx.restore();
+    }
+
+    let actImg = newSprite, dy = 0, sx = 1, sy = 1, rot = 0;
+    const readyNew = newSet.every(im => im.complete && im.naturalWidth > 0);
+    if (readyNew) {
+      if (bt < 0.92) {
+        // Phase A: Ground-slam sword impact (act_2) with heavy squash & recoil!
+        actImg = newSet[2];
+        const imp = bt < 0.26 ? Math.sin((bt / 0.26) * Math.PI) : 0;
+        sx = 1 + imp * (ch.slamS - 1);
+        sy = 1 - imp * 0.18;
+        dy = imp * 10;
+        rot = imp * ch.diveRot * 0.35;
+      } else {
+        // Phase B: Epic awakening victory pose (act_3) with tier-specific hover/ascension!
+        actImg = newSet[3];
+        const rp = bt - 0.92;
+        const pop = rp < 0.26 ? Math.sin((rp / 0.26) * Math.PI) * 0.13 : 0;
+        sx = 1 + pop;
+        sy = 1 + pop + Math.sin(rp * ch.hoverSpd) * 0.025;
+        const ascend = (newTier >= 7 ? -16 * eo3(seg(rp, 0, 0.55)) : 0);
+        dy = ascend - Math.sin(rp * ch.hoverSpd) * ch.hoverAmp;
+      }
+    }
+    if (actImg && actImg.complete && actImg.naturalWidth) {
+      const targetH = newTier >= 5 ? 205 : 180;
+      const ps = targetH / actImg.naturalHeight, dw = actImg.naturalWidth * ps, dh = actImg.naturalHeight * ps;
+      ctx.save(); ctx.globalAlpha = 0.44; ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(cx, groundY + 4, Math.max(40, 72 + dy * 0.35), 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.save();
+      ctx.translate(cx, groundY + dy); ctx.rotate(rot); ctx.scale(sx, sy);
+      ctx.imageSmoothingEnabled = false; ctx.shadowColor = evo.c1; ctx.shadowBlur = 36;
+      ctx.drawImage(actImg, -dw / 2, -dh, dw, dh);
+      const mask = getWhiteMask(actImg);
+      if (mask && bt < 0.34) { ctx.globalAlpha = clamp(1 - bt / 0.34); ctx.drawImage(mask, -dw / 2, -dh, dw, dh); }
+      ctx.restore();
+    }
+
+    ctx.save()
+    const shade=ctx.createLinearGradient(0,cy+68,0,cy+195)
+    shade.addColorStop(0,'#060b1800');shade.addColorStop(.36,'#060b18d4');shade.addColorStop(.78,'#060b18d4');shade.addColorStop(1,'#060b1800')
+    ctx.fillStyle=shade;ctx.fillRect(0,cy+68,W,127)
+    ctx.restore()
+    const tp = eo3(seg(bt, 0.10, 0.52)), tf = tp * (1 - seg(t, durSec - 0.7, durSec));
+    ctx.save(); ctx.globalAlpha = clamp(tf * gA); ctx.textAlign = 'center';
+    ctx.font = '900 22px "PingFang SC", sans-serif'; ctx.fillStyle = '#fff7d6';
+    ctx.shadowColor = evo.c1; ctx.shadowBlur = 18;
+    ctx.save();ctx.lineWidth=6;ctx.strokeStyle='#0c1021';ctx.shadowBlur=0;ctx.lineJoin='round'
+    ctx.strokeText(`✦  ${evo.rar} 觉 醒 · ${namesFX[newTier]||"破茧进阶"}  ✦`,cx,cy-148-(1-tp)*14);ctx.restore()
+    ctx.fillText(`✦  ${evo.rar} 觉 醒 · ${namesFX[newTier]||"破茧进阶"}  ✦`, cx, cy - 148 - (1 - tp) * 14);
+
+    const sl = 1 + (1 - tp) * 0.35;
+    ctx.save(); ctx.translate(cx, cy + 132); ctx.scale(sl, sl);
+    ctx.font = '900 44px "PingFang SC", sans-serif';
+    const tg = ctx.createLinearGradient(0, -30, 0, 12);
+    tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.55, evo.c1); tg.addColorStop(1, evo.c2);
+    ctx.fillStyle = tg; ctx.shadowColor = evo.c1; ctx.shadowBlur = 24;
+    ctx.fillText(evo.newName, 0, 0); ctx.restore();
+
+    ctx.font = '700 16px Menlo, "PingFang SC", monospace'; ctx.fillStyle = '#c8e4ff';
+    ctx.fillText(`Lv.${evo.oldLv} → Lv.${evo.newLv}  ·  ${evo.newSub}`, cx, cy + 164);
+
+    const cardY = cy + 184;
+    ctx.fillStyle = 'rgba(10, 16, 30, 0.78)'; ctx.strokeStyle = evo.c1 + '77'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(cx - 176, cardY, 352, 64, 14); ctx.fill(); ctx.stroke();
+
+    if (oldSprite.complete && newSprite.complete) {
+      ctx.save(); ctx.globalAlpha = 0.65 * tf * gA; ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(oldSprite, cx - 158, cardY + 10, 40, 44); ctx.restore();
+      ctx.textAlign = 'left'; ctx.font = '700 12px "PingFang SC", sans-serif'; ctx.fillStyle = '#94a3b8';
+      ctx.fillText(evo.oldName, cx - 110, cardY + 29);
+      ctx.font = '600 10.5px "PingFang SC", sans-serif'; ctx.fillStyle = '#64748b';
+      ctx.fillText(evo.oldSub, cx - 110, cardY + 46);
+
+      ctx.textAlign = 'center'; ctx.font = '900 18px sans-serif'; ctx.fillStyle = '#ffda83';
+      ctx.fillText('➜', cx - 6, cardY + 38);
+
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.shadowColor = evo.c1; ctx.shadowBlur = 12;
+      ctx.drawImage(newSprite, cx + 18, cardY + 8, 44, 48); ctx.restore();
+      ctx.textAlign = 'left'; ctx.font = '800 13px "PingFang SC", sans-serif'; ctx.fillStyle = evo.c1;
+      ctx.fillText(`${evo.rar} · ${evo.newName}`, cx + 70, cardY + 29, 98);
+      ctx.font = '600 10.5px "PingFang SC", sans-serif'; ctx.fillStyle = '#ffda83';
+      ctx.fillText(request.preview?'形态预演 ✦':'新皮肤已永久解锁 ✦', cx + 70, cardY + 46);
+    }
+    ctx.restore();
+
+    if (bt < 0.34) {
+      const fl = bt < 0.06 ? seg(bt, 0, 0.06) : (1 - seg(bt, 0.06, 0.34));
+      ctx.save(); ctx.globalAlpha = clamp(fl * 0.44); ctx.fillStyle = '#fff9f0'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+  }
+  ctx.restore();
+  requestAnimationFrame(frame);
+}
+Promise.all([oldSprite,newSprite,...newSet].map(im=>im.decode().catch(()=>{}))).then(()=>{
+ startMs=performance.now()
+ if(!reduced)playAudio()
+ requestAnimationFrame(frame)
+})
+}
+sequence().catch(()=>notify({done:true}))
+</script>
+</body>
+</html>
