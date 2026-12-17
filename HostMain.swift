@@ -1147,6 +1147,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         hoverCloseTimer?.invalidate()
         hoverCloseTimer = nil
         if webReady { callJS("window.setPanelVisible", [false]) }
+        renderMenuBarVisual()
     }
 
     func openPopover() {
@@ -1498,6 +1499,8 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                 iconView.layer?.add(bounce,forKey:"work")
             }
         }
+        // Freeze status item text/width while popover is open so macOS NSPopover never shifts left/right during absorb!
+        guard !popover.isShown else { return }
         let textKey = "\(barAway)-\(working)-\(formatCompactTokens(working ? barRateSum : barPending))-\(hasPending)-\(String(describing: barLowQuota))"
         guard lastBarText != textKey else { return }
         lastBarText = textKey
