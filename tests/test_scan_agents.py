@@ -96,6 +96,8 @@ class TestScanAgents(unittest.TestCase):
         self.assertNotIn("进化预演", panel)
         self.assertNotIn("$('test')", panel)
         self.assertNotIn(")$('target').add(", panel)
+        self.assertIn("height:38px!important", panel)
+        self.assertIn("if(dragState||busy)return", panel)
 
     def test_panel_html_dom_ids_exist(self):
         import re

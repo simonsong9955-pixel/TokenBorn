@@ -1418,8 +1418,15 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         if let h = dict["resize"] as? CGFloat, h > 300, h < 900 {
             let newSize = NSSize(width: 400, height: min(820, ceil(h)))
             if abs(popover.contentSize.height - newSize.height) > 2 {
-                popover.contentSize = newSize
-                alignPopoverUnderStatusItem()
+                if let popWin = popover.contentViewController?.view.window {
+                    let topY = popWin.frame.maxY
+                    let curX = popWin.frame.origin.x
+                    popover.contentSize = newSize
+                    popWin.setFrameOrigin(NSPoint(x: curX, y: topY - popWin.frame.height))
+                } else {
+                    popover.contentSize = newSize
+                    alignPopoverUnderStatusItem()
+                }
             }
         }
         if let id = dict["claimID"] as? String {
