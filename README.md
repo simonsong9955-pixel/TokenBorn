@@ -5,6 +5,16 @@
 **100% Local-First** · **Zero Account** · **Zero Telemetry** · [中文](README_CN.md)
 
 <p align="center">
+  <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/latest">
+    <img src="https://img.shields.io/badge/Download_v1.0.0_for_macOS-4.7_MB-f5c65c?style=for-the-badge&logo=apple&logoColor=111827" alt="Download v1.0.0 for macOS" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/simonsong9955-pixel/TokenBorn/stargazers">
+    <img src="https://img.shields.io/badge/Like_it%3F-Give_it_a_%E2%AD%90_Star-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="Star TokenBorn" />
+  </a>
+</p>
+
+<p align="center">
   <img src="docs/assets/hero.png" alt="TokenBorn Prestige Card" width="100%" />
 </p>
 
@@ -31,19 +41,26 @@ TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consum
 
 ## 📸 Screenshots
 
-<table>
+<table width="100%">
   <tr>
-    <td align="center" width="34%">
-      <img src="docs/assets/panel.png" alt="Menu Bar Panel" height="360" /><br/>
-      <sub><b>Menu Bar Panel</b><br/>Live token stats, monthly budget & 7d/30d trends</sub>
+    <td align="center" valign="top" width="33%" style="padding: 12px;">
+      <img src="docs/assets/panel.png" alt="Menu Bar Panel" width="220" />
+      <br/><br/>
+      <b>Menu Bar Panel</b><br/>
+      <sub>Live token stats, monthly budget & 7d/30d trends</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/quota-cards.png" alt="Real-Time Quota Cards" width="260" /><br/>
-      <sub><b>Multi-Model Quota Cards</b><br/>5h & weekly remaining quotas with reset timers</sub>
+    <td align="center" valign="top" width="34%" style="padding: 12px;">
+      <br/><br/>
+      <img src="docs/assets/quota-cards.png" alt="Real-Time Quota Cards" width="240" />
+      <br/><br/>
+      <b>Multi-Model Quota Cards</b><br/>
+      <sub>5h & weekly remaining quotas with reset timers</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/evolution-gallery.png" alt="14-Tier Evolution Gallery" height="360" /><br/>
-      <sub><b>14-Tier Evolution Gallery</b><br/>Unlock pixel knight forms from Lv.1 to Lv.1000</sub>
+    <td align="center" valign="top" width="33%" style="padding: 12px;">
+      <img src="docs/assets/evolution-gallery.png" alt="14-Tier Evolution Gallery" width="220" />
+      <br/><br/>
+      <b>14-Tier Evolution Gallery</b><br/>
+      <sub>Unlock pixel knight forms from Lv.1 to Lv.1000</sub>
     </td>
   </tr>
 </table>
@@ -71,22 +88,14 @@ TokenBorn sits silently in your macOS menu bar, tracks real-time AI token consum
 
 ## 📦 Installation
 
-### Requirements
-- **macOS 13+** (Apple Silicon & Intel Universal build)
-- **Xcode Command Line Tools** (TokenBorn uses macOS system `/usr/bin/python3` for local log parsing). If you haven't installed it yet, run once in Terminal:
-  ```bash
-  xcode-select --install
-  ```
+1. Download **`TokenBorn-v1.0.0-macOS.zip`** (~4.7 MB) or **`.dmg`** (~4.9 MB) from [GitHub Releases](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest).
+2. Drag `TokenBorn.app` into `/Applications` and launch it — your pixel knight appears in the top menu bar!
 
-> **Signing & Gatekeeper Notice**: Prebuilt V1 releases are **ad-hoc signed** (not Apple Developer ID notarized). macOS Gatekeeper will block first launch until you clear the quarantine attribute once with `xattr -cr`.
-
-1. Download **`TokenBorn-v1.0.0-macOS.zip`** (~4.7–4.9 MB) or **`.dmg`** (~4.9 MB) from [GitHub Releases](https://github.com/simonsong9955-pixel/TokenBorn/releases).
-2. Drag `TokenBorn.app` into `/Applications`.
-3. Clear the macOS Gatekeeper quarantine flag once in Terminal:
-   ```bash
-   xattr -cr /Applications/TokenBorn.app
-   ```
-4. Launch `TokenBorn.app` — your pixel knight appears in the top menu bar!
+> **First-launch note**: V1 is currently **ad-hoc signed** (not Apple notarized). If macOS Gatekeeper blocks the first launch, run once in Terminal:
+> ```bash
+> xattr -cr /Applications/TokenBorn.app
+> ```
+> Requires **macOS 13+** (Apple Silicon & Intel Universal) and **Xcode Command Line Tools** (uses system `/usr/bin/python3`; if missing, run `xcode-select --install`).
 
 ---
 
@@ -129,3 +138,9 @@ OpenAI, Codex, Anthropic, Claude, Google, Antigravity, Gemini, Cursor, Meta, Mus
 ## 📄 License
 
 [MIT](LICENSE)
+
+---
+
+<p align="center">
+  If TokenBorn makes burning AI tokens a little more fun, consider giving it a <a href="https://github.com/simonsong9955-pixel/TokenBorn"><b>⭐ Star on GitHub</b></a>!
+</p>

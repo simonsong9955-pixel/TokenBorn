@@ -5,6 +5,16 @@
 [English README](README.md) · **算力骑士** · **100% 纯本地运行** · **免登录** · **零数据上传**
 
 <p align="center">
+  <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/latest">
+    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD_macOS_v1.0.0-4.7_MB-f5c65c?style=for-the-badge&logo=apple&logoColor=111827" alt="下载 macOS v1.0.0" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/simonsong9955-pixel/TokenBorn/stargazers">
+    <img src="https://img.shields.io/badge/%E8%A7%89%E5%BE%97%E5%A5%BD%E7%8E%A9-%E7%82%B9%E4%B8%AA_%E2%AD%90_Star-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="点个 Star" />
+  </a>
+</p>
+
+<p align="center">
   <img src="docs/assets/hero.png" alt="TokenBorn 算力骑士黑金战报卡" width="100%" />
 </p>
 
@@ -31,19 +41,26 @@ TokenBorn（算力骑士）是一款轻量级 macOS 菜单栏 AI 用量监控与
 
 ## 📸 界面预览（Screenshots）
 
-<table>
+<table width="100%">
   <tr>
-    <td align="center" width="34%">
-      <img src="docs/assets/panel.png" alt="菜单栏主面板" height="360" /><br/>
-      <sub><b>菜单栏实时面板</b><br/>月度算力预算、估算费用与 7天/30天 趋势</sub>
+    <td align="center" valign="top" width="33%" style="padding: 12px;">
+      <img src="docs/assets/panel.png" alt="菜单栏主面板" width="220" />
+      <br/><br/>
+      <b>菜单栏实时面板</b><br/>
+      <sub>月度算力预算、估算费用与 7天/30天 趋势</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/quota-cards.png" alt="多模型额度卡片" width="260" /><br/>
-      <sub><b>多模型实时额度卡</b><br/>5 小时 / 周剩余额度与精确重置倒计时</sub>
+    <td align="center" valign="top" width="34%" style="padding: 12px;">
+      <br/><br/>
+      <img src="docs/assets/quota-cards.png" alt="多模型额度卡片" width="240" />
+      <br/><br/>
+      <b>多模型实时额度卡</b><br/>
+      <sub>5 小时 / 周剩余额度与精确重置倒计时</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/assets/evolution-gallery.png" alt="14阶进化图鉴" height="360" /><br/>
-      <sub><b>14 阶进化图鉴</b><br/>Lv.1 → Lv.1000 像素骑士形态与剪影预告</sub>
+    <td align="center" valign="top" width="33%" style="padding: 12px;">
+      <img src="docs/assets/evolution-gallery.png" alt="14阶进化图鉴" width="220" />
+      <br/><br/>
+      <b>14 阶进化图鉴</b><br/>
+      <sub>Lv.1 → Lv.1000 像素骑士形态与剪影预告</sub>
     </td>
   </tr>
 </table>
@@ -71,22 +88,14 @@ TokenBorn（算力骑士）是一款轻量级 macOS 菜单栏 AI 用量监控与
 
 ## 📦 安装方式
 
-### 系统要求
-- **macOS 13+**（Apple Silicon + Intel Universal 通用包）
-- **Xcode Command Line Tools**（依赖系统 `/usr/bin/python3` 解析本地日志）。如本机未安装，请先在终端执行一次：
-  ```bash
-  xcode-select --install
-  ```
+1. 前往 [GitHub Releases](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest) 下载 **`TokenBorn-v1.0.0-macOS.zip`**（约 4.7 MB）或 **`.dmg`**（约 4.9 MB）。
+2. 将 `TokenBorn.app` 拖入 `/Applications`（应用程序）文件夹双击打开，小骑士即出现在顶部菜单栏。
 
-> **签名与 Gatekeeper 说明**：当前 V1 预编译包为 **ad-hoc 自签名（尚未经 Apple Developer ID 签名与公证）**，首次打开会被 macOS Gatekeeper 拦截，按下方步骤执行一次 `xattr -cr` 放行即可。
-
-1. 前往 [GitHub Releases](https://github.com/simonsong9955-pixel/TokenBorn/releases) 下载 **`TokenBorn-v1.0.0-macOS.zip`**（约 4.7–4.9 MB）或 **`.dmg`**（约 4.9 MB）。
-2. 将 `TokenBorn.app` 拖入 `/Applications`（应用程序）文件夹。
-3. 在终端执行一次放行命令解除隔离属性：
-   ```bash
-   xattr -cr /Applications/TokenBorn.app
-   ```
-4. 双击打开，小骑士即出现在屏幕顶部菜单栏。
+> **首次打开说明**：当前 V1 为 **ad-hoc 自签名（尚未经 Apple 公证）**，如首次启动被 macOS Gatekeeper 拦截，在终端执行一次放行即可：
+> ```bash
+> xattr -cr /Applications/TokenBorn.app
+> ```
+> 支持 **macOS 13+**（Apple Silicon + Intel 通用包），依赖系统 `/usr/bin/python3`（如未装命令行工具，执行 `xcode-select --install` 即可）。
 
 ---
 
@@ -125,3 +134,9 @@ OpenAI、Codex、Anthropic、Claude、Google、Antigravity、Gemini、Cursor、M
 ## 📄 开源协议
 
 [MIT](LICENSE)
+
+---
+
+<p align="center">
+  如果 TokenBorn 让你烧 Token 变得更有趣，欢迎顺手点个 <a href="https://github.com/simonsong9955-pixel/TokenBorn"><b>⭐ Star</b></a> 支持！
+</p>
