@@ -1,0 +1,48 @@
+name: Install / First-Launch Help
+description: Having trouble downloading, opening, or seeing data in TokenBorn? Let us help.
+title: "[Install] "
+labels: ["installation", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying TokenBorn! Fill in the fields below so we can pinpoint the issue quickly.
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS Version
+      description: Click the Apple menu () → About This Mac
+      placeholder: "e.g. macOS 15.2 Sequoia / macOS 14.7 Sonoma"
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Mac Chip
+      options:
+        - Apple Silicon (M1 / M2 / M3 / M4)
+        - Intel (x86_64)
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: stuck_step
+    attributes:
+      label: Which step did you get stuck on?
+      options:
+        - Downloading DMG / ZIP
+        - Blocked by macOS Gatekeeper (cannot open)
+        - App opens, but panel is empty / stuck
+        - My AI tool (Codex / Claude Code / Cursor / etc.) is not detected
+        - Prompted that Python 3 / Command Line Tools is missing
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened & Screenshots
+      description: Paste any screenshot or error message you saw (drag & drop images right here).
+      placeholder: "Describe what you clicked and what appeared on screen..."
+    validations:
+      required: true

@@ -8,7 +8,9 @@
 [![Local-First](https://img.shields.io/badge/100%25-Local--First-a855f7?style=flat-square)](#-privacy--local-first)
 &nbsp;·&nbsp; [中文文档（算力骑士）](README_CN.md)
 
-**[⬇️ Download TokenBorn for macOS (4.7 MB)](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest)** &nbsp;·&nbsp; **[⭐ Star this repo if your knight deserves it](https://github.com/simonsong9955-pixel/TokenBorn)**
+**[⬇️ Download TokenBorn v1.0.1 (.dmg · 4.9 MB)](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.dmg)** &nbsp;·&nbsp; **[⭐ Star this repo if your knight deserves it](https://github.com/simonsong9955-pixel/TokenBorn)**
+
+<sub>Other formats: <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.zip">ZIP (4.7 MB)</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.1">All release notes</a> &nbsp;|&nbsp; <a href="https://github.com/simonsong9955-pixel/TokenBorn/issues/new?template=install_help.yml">Can't install? Get help</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/discussions">Show off your knight</a></sub>
 
 <p align="center">
   <img src="docs/assets/demo.gif" alt="TokenBorn Lv.199 to Lv.200 Mythic Knight Evolution" width="600" />
@@ -40,19 +42,43 @@ TokenBorn sits in your **macOS menu bar**, monitors real-time token usage & rema
 
 Requires **macOS 13+** (Apple Silicon & Intel Universal) and **Xcode Command Line Tools**.
 
-1. Download **`TokenBorn-v1.0.1-macOS.zip`** (~4.7 MB) or **`.dmg`** (~4.9 MB) from [GitHub Releases](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest).
-2. Drag `TokenBorn.app` into `/Applications`.
+1. **[Download `TokenBorn-v1.0.1-macOS.dmg` (4.9 MB)](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.dmg)** *(or grab the [ZIP](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/TokenBorn-v1.0.1-macOS.zip) / [SHA256SUMS.txt](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.1/SHA256SUMS.txt))*.
+2. Open the DMG and drag `TokenBorn.app` into `/Applications`.
 3. Launch `TokenBorn.app` — your pixel knight appears in the top menu bar.
 
 ### First launch
 
-V1 is **ad-hoc signed** (not Apple notarized). If macOS Gatekeeper blocks the first launch, clear quarantine once in Terminal:
+V1 is ad-hoc signed and not yet Apple notarized, so macOS will block the first launch — the full source code is open and auditable in this repository.
+
+**Option A — System Settings (Recommended, no Terminal needed)**
+1. Open `TokenBorn.app` once normally.
+2. If macOS blocks it, open **System Settings → Privacy & Security**, scroll to the **Security** section, and click **Open Anyway** next to the TokenBorn message.
+3. Enter your password (or Touch ID), then click **Open** to confirm.
+4. *(macOS 13 / 14 shortcut: right-click `TokenBorn.app` → **Open**.)*
+
+<details>
+<summary><b>Option B — Terminal (for developers)</b></summary>
+
+Clear the quarantine attribute once in Terminal:
 
 ```bash
 xattr -cr /Applications/TokenBorn.app
 ```
 
+</details>
+
 TokenBorn uses macOS system `/usr/bin/python3` for local log parsing; if missing, run `xcode-select --install` once.
+
+### First-launch troubleshooting
+
+| Symptom | Likely cause | Next step |
+|---|---|---|
+| **Blocked by macOS** | V1 is ad-hoc signed and not yet Apple notarized | Follow **Option A** above (**System Settings → Privacy & Security → Open Anyway**) |
+| **Panel is empty** | Privacy consent hasn't been accepted yet, or local scanning is paused | Click **Allow Local Monitoring** in the first-launch dialog, or unpause in **Settings → General** |
+| **AI tool not detected** | No local usage log exists yet for that tool, or it isn't running | Run at least one prompt in that tool, then click **Refresh** in the panel |
+| **Python 3 missing prompt** | macOS Xcode Command Line Tools (`/usr/bin/python3`) is not installed | Click Install if macOS prompts you, or run `xcode-select --install` once in Terminal |
+
+Still stuck? **[Open an Install Help issue](https://github.com/simonsong9955-pixel/TokenBorn/issues/new?template=install_help.yml)** (with your macOS version & screenshot) — or **[show off your knight card](https://github.com/simonsong9955-pixel/TokenBorn/discussions)** once it's running!
 
 ---
 
