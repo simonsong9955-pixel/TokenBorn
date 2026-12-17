@@ -390,7 +390,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     var refreshPlan = false
     var privacyConsented = false
     var pythonAlertShown = false
-    var updateChecked = false
+    private var lastUpdateCheck: TimeInterval = -.infinity
     private var dataEpoch = 0
     var latestReleaseInfo: (ver: String, url: String)? = nil
     var toastWindow: NSPanel?
@@ -998,6 +998,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         requestGoogle(explicit:true)
         refreshPlan = true
         runScan()
+        checkForUpdates(force: true)
     }
 
     @objc func menuToggleLaunchAtLogin() {
@@ -1155,6 +1156,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             btn.layoutSubtreeIfNeeded()
             refreshPlan = true
             runScan()
+            checkForUpdates()
             if !popover.isShown {
                 popover.show(relativeTo: btn.bounds, of: btn, preferredEdge: .minY)
             }
@@ -1291,6 +1293,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             refreshPlan = true
             triggerHaptic(.generic)
             runScan()
+            checkForUpdates(force: true)
         }
         if dict["toggleLaunchAtLogin"] != nil {
             triggerHaptic(.levelChange)
@@ -1532,9 +1535,12 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         return false
     }
 
-    func checkForUpdates() {
-        guard privacyConsented, !isPausedByUser, !updateChecked else { return }
-        updateChecked = true
+    func checkForUpdates(force: Bool = false) {
+        guard privacyConsented, !isPausedByUser else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let minInterval: TimeInterval = force ? 30 : 3600
+        guard now - lastUpdateCheck >= minInterval else { return }
+        lastUpdateCheck = now
         let repo = (Bundle.main.object(forInfoDictionaryKey: "TBGitHubRepo") as? String) ?? "simonsong9955-pixel/TokenBorn"
         let currentVer = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0.0"
         guard !repo.isEmpty, let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else { return }
@@ -1570,7 +1576,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         scanBusy = false
         repeatScan = false
         googleBusy = false
-        updateChecked = false
+        lastUpdateCheck = -.infinity
         if let p = worker.task, p.isRunning { p.terminate() }
         worker.task = nil; worker.input = nil; worker.output = nil
         pendingLogScan?.invalidate(); pendingLogScan = nil
