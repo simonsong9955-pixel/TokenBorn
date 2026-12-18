@@ -27,8 +27,18 @@ class TestScanAgents(unittest.TestCase):
             ],
         )
         self.assertIn("antigravity", found)
+        self.assertIn("gemini_app", found)
         self.assertIn("muse", found)
         self.assertNotIn("gemini_cli", found)
+
+    def test_running_detects_gemini_desktop_and_chatgpt_desktop(self):
+        found_gemini = scan_agents.running(["com.google.GeminiMacOS"], [])
+        self.assertIn("gemini_app", found_gemini)
+        found_chatgpt = scan_agents.running(["com.openai.codex"], ["/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"])
+        self.assertIn("codex", found_chatgpt)
+        self.assertIn("chatgpt", found_chatgpt)
+        found_chat_only = scan_agents.running(["com.openai.chat"], [])
+        self.assertIn("chatgpt", found_chat_only)
 
     def test_running_detects_real_gemini_cli(self):
         found = scan_agents.running([], ["/opt/homebrew/bin/gemini"])

@@ -50,10 +50,11 @@ GOOGLE_PLANS={v.lower():v for v in ('Free','Plus','Pro','Ultra')}
 import concurrent.futures, re
 PRODUCTS = {
  'codex':('Codex','codex','com.openai.codex','codex-cli'),
- 'chatgpt':('ChatGPT','','com.openai.chat'),
+ 'chatgpt':('ChatGPT','','com.openai.chat','com.openai.sky.cuaservice'),
  'claude':('Claude Code','claude','claude-code'),
  'claude_app':('Claude','claude','com.anthropic.claudefordesktop','claude desktop'),
  'antigravity':('Antigravity','antigravity','com.google.antigravity','agy'),
+ 'gemini_app':('Gemini','','com.google.geminimacos','gemini desktop'),
  'grokbot':('Grok Bot','','com.anysphere.sand','grokbot'),
  'grok':('Grok','grok'), 'cursor':('Cursor','cursor','com.todesktop.230313mzl4w4u92','cursor-agent'),
  'gemini_cli':('Gemini CLI','gemini','gemini'), 'opencode':('OpenCode','opencode'),
@@ -87,11 +88,14 @@ def running(bundles,paths):
         path=path.strip()
         if '.app/' in path:
             base=path.split('.app/')[0].split('/')[-1].casefold()
-            if base=='chatgpt' and 'codex' in found:continue
             if base=='claude' and '/Resources/claude-code/' in path:base='claude-code'
             if base=='gemini':
-                if path.endswith('/agy'):base='agy'
-                else:continue
+                if path.endswith('/agy'):
+                    found.add('antigravity')
+                    found.add('gemini_app')
+                    continue
+                found.add('gemini_app')
+                continue
         else:
             base=path.split('/')[-1].casefold()
             if base=='claude':base='claude-code'
@@ -216,7 +220,15 @@ AG_FILE='google_quota_v1.json'
 AG_URL='https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/darwin-arm/cli_mac_arm64.tar.gz'
 AG_HASH='deb377d78df310c2a03dfa93092bc56f20db4152a14d9eda9f81615334a2808f3869e27b4ddc63985dcabc23e88169f5b4a73db9aa26f9b93a3a3069dca09ec6'
 def ag_exe(home):
-    return next((p for p in (home/AG_REL,home/'.local/bin/agy',home/'.gemini/antigravity-cli/bin/agy',Path('/opt/homebrew/bin/agy'),Path('/usr/local/bin/agy')) if p.is_file() and os.access(p,os.X_OK)),None)
+    return next((p for p in (
+        Path('/Applications/Gemini.app/Contents/Helpers/agy'),
+        home/'Applications/Gemini.app/Contents/Helpers/agy',
+        home/AG_REL,
+        home/'.local/bin/agy',
+        home/'.gemini/antigravity-cli/bin/agy',
+        Path('/opt/homebrew/bin/agy'),
+        Path('/usr/local/bin/agy')
+    ) if p.is_file() and os.access(p,os.X_OK)),None)
 
 def ag_verify(path):
     subprocess.run(['/usr/bin/codesign','--verify','--strict','-R=anchor apple generic and certificate leaf[subject.OU] = EQHXZ8M8AV',str(path)],check=True,timeout=12,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -363,10 +375,26 @@ def opencode_local(home,now,result=None):
     if not wins:return {}
     return dict(name='Local',updated=now,source='OpenCode 本机采集',windows=wins,stale=False)
 
+def chatgpt_local(home,now,result=None):
+    # Share exact Codex 5h/week quota when unified ChatGPT/Codex desktop app is active.
+    if isinstance(result,dict):
+        plan=(result.get('plans') or {}).get('codex',{})
+        wins=[]
+        for label,exact in [('5h','exactRem5h'),('周','exactRemWk')]:
+            vals=result.get(exact) or []
+            if vals and vals[0]>=0:
+                wins.append(dict(label=label,remaining=vals[0],reset=result.get(exact+'At',0)))
+        if plan or wins:
+            updated=plan.get('updated',result.get('quotaAt',0))
+            return dict(name=plan.get('name',''),updated=updated,source='ChatGPT · Codex',windows=wins,
+                        stale=plan.get('stale',False) or (now-result.get('quotaAt',updated)>900 if updated else False))
+    return {}
+
 def native_quota(k,home,now,force,result=None):
     try:
         if k in ('claude','claude_app'):return claude_local(home,now,k=='claude_app',result)
-        if k=='antigravity':return ag_local(home,now,force)
+        if k in ('antigravity','gemini_app'):return ag_local(home,now,force)
+        if k=='chatgpt':return chatgpt_local(home,now,result)
         if k=='cursor':return cursor_local(home,now,result)
         if k=='gemini_cli':return gemini_cli_local(home,now,result)
         if k=='opencode':return opencode_local(home,now,result)
@@ -381,6 +409,10 @@ def discover(result,live,store,home,force=False):
     if 'codex' in result.get('plans',{}) or result.get('quotaAt'):wanted.add('codex')
     if (home/'.claude.json').is_file():wanted.add('claude')
     if ag_exe(home):wanted.add('antigravity')
+    if (home/'Library/Application Support/com.google.GeminiMacOS').is_dir() or Path('/Applications/Gemini.app').is_dir():
+        wanted.add('gemini_app')
+    if (home/'Library/Application Support/com.openai.chat').is_dir() or ('chatgpt' in live):
+        wanted.add('chatgpt')
     direct={k:native_quota(k,home,now,force,result) for k in wanted}
     products=[]
     for k,(name,p,*_) in sorted(PRODUCTS.items(),key=lambda pair: pair[0] not in live):
@@ -401,7 +433,9 @@ def discover(result,live,store,home,force=False):
                windows=[dict(label='当前周期',remaining=round(100-g['used'],1),reset=g['reset'])])
         info['reason']={
             'codex':'No active Codex quota snapshot yet. Use Codex and refresh.',
+            'chatgpt':'ChatGPT desktop does not expose local quota logs. Click "Import Screenshot" below to track remaining quota.',
             'antigravity':ag_reason(home) if k=='antigravity' else '',
+            'gemini_app':ag_reason(home) if k=='gemini_app' else '',
             'claude':'No recent Claude usage found for the same org; plan and balance sync separately.',
             'claude_app':'No recent valid Claude usage records found.',
             'grokbot':'No unexpired Grok Bot quota record found.',

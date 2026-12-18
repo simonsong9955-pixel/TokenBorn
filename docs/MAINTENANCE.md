@@ -48,5 +48,5 @@ chmod +x scripts/doctor.sh
 ```bash
 python3 -m py_compile Resources/scan_agents.py && \
 python3 -m unittest discover -s tests -v && \
-./build_release.sh 1.0.0
+./build_release.sh 1.0.3
 ```

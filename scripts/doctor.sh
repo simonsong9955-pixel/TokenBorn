@@ -41,7 +41,7 @@ done
 if [ "${#FOUND_APPS[@]}" -eq 1 ]; then
   ok "App 副本" "仅发现 1 份: ${FOUND_APPS[0]}"
 elif [ "${#FOUND_APPS[@]}" -eq 0 ]; then
-  fail "App 副本" "未在常见路径发现 TokenBorn.app" "./build_release.sh 1.0.0"
+  fail "App 副本" "未在常见路径发现 TokenBorn.app" "./build_release.sh 1.0.3"
 else
   warn "App 副本" "发现 ${#FOUND_APPS[@]} 份副本: ${FOUND_APPS[*]}" "建议仅保留 1 份正式版，其余改名 .bak 隔离"
 fi

@@ -4,13 +4,13 @@
 
 [![MIT License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 [![macOS 13+](https://img.shields.io/badge/macOS-13%2B_Universal-38bdf8?style=flat-square&logo=apple&logoColor=white)](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest)
-[![Release v1.0.2](https://img.shields.io/badge/Release-v1.0.2-f5c65c?style=flat-square)](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest)
+[![Release v1.0.3](https://img.shields.io/badge/Release-v1.0.3-f5c65c?style=flat-square)](https://github.com/simonsong9955-pixel/TokenBorn/releases/latest)
 [![Local-First](https://img.shields.io/badge/100%25-%E7%BA%AF%E6%9C%AC%E5%9C%B0%E9%9B%B6%E4%B8%8A%E4%BC%A0-a855f7?style=flat-square)](#-隐私与纯本地运行)
 &nbsp;·&nbsp; [English README](README.md)
 
-**[⬇️ 一键下载 TokenBorn v1.0.2（.dmg · 4.9 MB）](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.dmg)** &nbsp;·&nbsp; **[⭐ 觉得好玩，给骑士点个 star](https://github.com/simonsong9955-pixel/TokenBorn)**
+**[⬇️ 一键下载 TokenBorn v1.0.3（.dmg · 4.9 MB）](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.3/TokenBorn-v1.0.3-macOS.dmg)** &nbsp;·&nbsp; **[⭐ 觉得好玩，给骑士点个 star](https://github.com/simonsong9955-pixel/TokenBorn)**
 
-<sub>其他格式：<a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.zip">ZIP（4.7 MB）</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/SHA256SUMS.txt">SHA-256 校验</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.2">完整发布页</a> &nbsp;|&nbsp; <a href="https://github.com/simonsong9955-pixel/TokenBorn/issues/new?template=install_help.yml">装不上？提交反馈</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/discussions">晒出你的骑士</a></sub>
+<sub>其他格式：<a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.3/TokenBorn-v1.0.3-macOS.zip">ZIP（4.7 MB）</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.3/SHA256SUMS.txt">SHA-256 校验</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/releases/tag/v1.0.3">完整发布页</a> &nbsp;|&nbsp; <a href="https://github.com/simonsong9955-pixel/TokenBorn/issues/new?template=install_help.yml">装不上？提交反馈</a> · <a href="https://github.com/simonsong9955-pixel/TokenBorn/discussions">晒出你的骑士</a></sub>
 
 <p align="center">
   <img src="docs/assets/demo.gif" alt="TokenBorn Lv.199 升 Lv.200 神话骑士进化动效" width="600" />
@@ -42,7 +42,7 @@ TokenBorn（算力骑士）常驻 **macOS 顶部菜单栏**，实时监测 **Cod
 
 系统要求：**macOS 13+**（Apple Silicon + Intel 通用包）与 **Xcode Command Line Tools**。
 
-1. **[一键下载 `TokenBorn-v1.0.2-macOS.dmg`（4.9 MB）](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.dmg)** *（备选：[ZIP 压缩包](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/TokenBorn-v1.0.2-macOS.zip) / [SHA256SUMS.txt](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.2/SHA256SUMS.txt)）*。
+1. **[一键下载 `TokenBorn-v1.0.3-macOS.dmg`（4.9 MB）](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.3/TokenBorn-v1.0.3-macOS.dmg)** *（备选：[ZIP 压缩包](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.3/TokenBorn-v1.0.3-macOS.zip) / [SHA256SUMS.txt](https://github.com/simonsong9955-pixel/TokenBorn/releases/download/v1.0.3/SHA256SUMS.txt)）*。
 2. 双击打开 DMG，将 `TokenBorn.app` 拖入 `/Applications`（应用程序）文件夹。
 3. 双击打开 `TokenBorn.app`，像素骑士即出现在屏幕顶部菜单栏。
 
@@ -107,7 +107,7 @@ TokenBorn 依赖系统 `/usr/bin/python3` 解析本地日志；若本机尚未�
 #### 源码构建
 ```bash
 chmod +x build_release.sh
-./build_release.sh 1.0.2
+./build_release.sh 1.0.3
 ```
 检修与只读诊断手册：[docs/MAINTENANCE.md](docs/MAINTENANCE.md)。
 

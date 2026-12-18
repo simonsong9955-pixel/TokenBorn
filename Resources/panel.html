@@ -27,7 +27,7 @@
 </style>
 <header><strong>TokenBorn</strong><span>文件　 编辑　 显示</span><button id="pet" aria-expanded="true" aria-controls="panel"><span id="tiny"></span><span id="mini"></span></button><time id="clock" style="margin-left:auto"></time></header>
 <main id="panel">
-<div class="scene"><div class="person" role="button" tabindex="0" aria-label="查看进化图鉴"><div id="hero" style="cursor:pointer" title="查看进化图鉴"></div><span id="sign"></span></div><div class="info"><div class="row"><h2 id=name>初生冒险者</h2><b class="gold" id="level"></b><span id="streakBadge" class="streak-pill" style="display:none"></span><button class="right" id="close" aria-label="收起">⌃</button><button id="updateBtn" title="已是最新版本 v1.0.2" aria-label="检查更新"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg></button></div><div class="row" style="margin:7px 0;gap:6px"><div id="state" style="display:flex;align-items:center;gap:5px;font-size:11.5px;min-width:0"></div><button class="right" id="galleryBtn" style="font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#dce8f8;cursor:pointer;white-space:nowrap">进化图鉴 ▸</button></div><div class="track"><i id="xp"></i></div><div class="row"><small id="expLbl">经验值</small><small class="right" id="exp"></small></div></div><div id="next"></div><div id="result" aria-live="polite"></div></div>
+<div class="scene"><div class="person" role="button" tabindex="0" aria-label="查看进化图鉴"><div id="hero" style="cursor:pointer" title="查看进化图鉴"></div><span id="sign"></span></div><div class="info"><div class="row"><h2 id=name>初生冒险者</h2><b class="gold" id="level"></b><span id="streakBadge" class="streak-pill" style="display:none"></span><button class="right" id="close" aria-label="收起">⌃</button><button id="updateBtn" title="已是最新版本 v1.0.3" aria-label="检查更新"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg></button></div><div class="row" style="margin:7px 0;gap:6px"><div id="state" style="display:flex;align-items:center;gap:5px;font-size:11.5px;min-width:0"></div><button class="right" id="galleryBtn" style="font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#dce8f8;cursor:pointer;white-space:nowrap">进化图鉴 ▸</button></div><div class="track"><i id="xp"></i></div><div class="row"><small id="expLbl">经验值</small><small class="right" id="exp"></small></div></div><div id="next"></div><div id="result" aria-live="polite"></div></div>
 <h3 class="row"><span id="agentQuotaLbl">Agent 剩余额度</span> <small id="agents"></small><small class="right dim" id="dragHintLbl">长按拖动排序</small></h3>
 <div id="rows"></div>
 <button id="absorb"></button>
@@ -772,16 +772,16 @@ $('summary').textContent=d.warning?T('summaryWarn'):T('summaryDefault')
 if($('autostart')){$('autostart').textContent=d.launchAtLogin?T('autostartOn'):T('autostartOff');$('autostart').style.color=d.launchAtLogin?'#6ff5cf':''}
 }
 $('absorb').disabled=true
-let updateInfo={has:false,ver:'v1.0.2',url:''}
+let updateInfo={has:false,ver:'v1.0.3',url:''}
 window.setUpdateState=(has,ver='',url='')=>{
- updateInfo={has:!!has,ver:ver||'v1.0.2',url:url||''}
+ updateInfo={has:!!has,ver:ver||'v1.0.3',url:url||''}
  const b=$('updateBtn');if(!b)return
  b.classList.toggle('has-update',updateInfo.has)
  const lc=curLang()
- b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.2)':'已是最新版本 (v1.0.2)')
+ b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.3)':'已是最新版本 (v1.0.3)')
 }
 if($('updateBtn'))$('updateBtn').onclick=()=>{if(!updateInfo.has)return;send({haptic:'level',openUrl:updateInfo.url})}
-window.setUpdateState(false,'v1.0.2','')
+window.setUpdateState(false,'v1.0.3','')
 $('name').ondblclick=()=>{send({haptic:'tap'});openSettings();setTimeout(()=>{const inp=$('tbNameInput');if(inp){inp.focus();inp.select()}},40)}
 function showPrivacyConsent(){
  const lc=curLang()
