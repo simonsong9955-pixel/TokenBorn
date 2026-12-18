@@ -370,7 +370,7 @@ function paintProducts(){
  box.innerHTML=list.map((p)=>{
   let i=latest.agents.findIndex(a=>a.key===p.key),r=rows[i],isBusy=r&&r[6]>0
   const name=clean(p.title),color=r?.[2]||'#9fc8ff',wins=p.windows||[]
-  const extraLogo=p.key==='muse'?'logo_muse.png':'';const lsrc=r?.[1]||extraLogo;const logoImg=lsrc?'<img src="'+clean(lsrc)+'" alt="">':'<span class="fallback">'+clean(p.title.slice(0,1))+'</span>'
+  const extraLogo=p.key==='muse'?'logo_muse.png':(p.key==='gemini_app'?'logo_antigravity.png':(p.key==='chatgpt'?'logo_codex.png':''));const lsrc=r?.[1]||extraLogo;const logoImg=lsrc?'<img src="'+clean(lsrc)+'" alt="">':'<span class="fallback">'+clean(p.title.slice(0,1))+'</span>'
   const logo='<span class="c-logo">'+logoImg+(p.running||isBusy?'<i class="c-dot"></i>':'')+'</span>'
   const rateBadge=isBusy?'<small style="color:'+color+';font-size:10.5px;white-space:nowrap">● '+short(r[6]*60)+'/m</small>':''
   const hasLow=wins.some(w=>w.remaining<15)
@@ -396,7 +396,7 @@ function paintProducts(){
    chip='<small style="color:#6e839e;font-size:11px;white-space:nowrap">'+clean(T('viewReason'))+'</small>'
   }
   return '<button class="ag-row'+(hasLow?' alert':'')+'" data-key="'+clean(p.key)+'" onclick="onCardClick(\''+clean(p.key)+'\','+(hasExtra?'true':'false')+')"><div class="ag-top" style="width:100%;flex-wrap:nowrap;white-space:nowrap;overflow:hidden">'+logo+'<strong style="font-size:13px;white-space:nowrap">'+name+'</strong>'+productName(p)+rateBadge+'<span class="right" style="display:flex;align-items:center;gap:5px;flex-shrink:0">'+chip+dots+'</span></div>'+body+'</button>'
- }).join('')||'<div class="rule-card" style="text-align:center;padding:12px 10px"><div style="font-weight:700;color:#e2e8f0;margin-bottom:4px">'+clean(T('noAgents'))+'</div><div style="font-size:10.5px;color:#94a3b8">Codex · Antigravity · Claude Code · Cursor · Gemini CLI · OpenCode</div></div>'
+ }).join('')||'<div class="rule-card" style="text-align:center;padding:12px 10px"><div style="font-weight:700;color:#e2e8f0;margin-bottom:4px">'+clean(T('noAgents'))+'</div><div style="font-size:10.5px;color:#94a3b8">ChatGPT · Gemini · Codex · Antigravity · Claude · Cursor</div></div>'
  box.scrollTop=pos
 }
 $('rows').addEventListener('pointerdown',e=>{
@@ -491,7 +491,11 @@ function productInfo(key){
  const i=latest.agents.findIndex(a=>a.key===p.key)
  if(i>=0&&p.key!=='grokbot')return info(i)
  $('title').textContent=p.title+T('detailPlanSuffix')
- $('detail').innerHTML=describe(p)+expiryForm(p.key)
+ const lc=curLang()
+ const shotLbl=lc==='en'?'📸 Import Quota Screenshot':(lc==='ja'?'📸 残量スクショを読み込む':(lc==='ko'?'📸 잔여량 스크린샷 불러오기':'📸 从官方额度截图读取'))
+ const shotBtn=(!(p.windows&&p.windows.length)&&!p.key.startsWith('photo_'))?('<button type="button" id="shotImportBtn" style="width:100%;margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(105,198,255,.16);border:1px solid rgba(105,198,255,.42);color:#e2f3ff;font-size:12px;font-weight:700;cursor:pointer">'+shotLbl+'</button>'):''
+ $('detail').innerHTML=describe(p)+shotBtn+expiryForm(p.key)
+ if($('shotImportBtn'))$('shotImportBtn').onclick=()=>{$('modal').close();send({chooseQuotaImage:true})}
  bindExpiryForm(p.key)
  $('modal').showModal()
 }
@@ -763,7 +767,7 @@ let value=d.claimed.reduce((a,b)=>a+b,0);const st=expToState(value);lv=st.lv;xp=
 let meta=(d.agents&&d.agents.length)?d.agents:[{name:'Codex',logo:'logo_codex.png',color:'#72dfc4'},{name:'Claude Code',logo:'logo_claude.png',color:'#faac7a'},{name:'Antigravity',logo:'logo_antigravity.png',color:'#69c6ff'},{name:'GrokBot',logo:'logo_grokbot.png',color:'#c59bff'}]
 rows=meta.map((m,i)=>[m.name,m.logo||'',m.color||'#69c6ff',d.month[i]||0,d.day[i]||0,d.gains[i]||0,(d.rate[i]||0)/60])
 if($('modal').open&&$('detail').querySelector('.tiergrid')&&(wasLv!==lv||wasTier!==activeTier()||wasMax!==tiers.findLastIndex(n=>lv>=n)))openGallery(lastGalleryPose)
-switchTo(d.away?2:(d.rate.some(n=>n>0)||actives.some(Boolean))?1:0)
+switchTo(d.away?2:(d.working||d.rate.some(n=>n>0)||actives.some(Boolean))?1:0)
 $('summary').textContent=d.warning?T('summaryWarn'):T('summaryDefault')
 if($('autostart')){$('autostart').textContent=d.launchAtLogin?T('autostartOn'):T('autostartOff');$('autostart').style.color=d.launchAtLogin?'#6ff5cf':''}
 }
@@ -793,8 +797,10 @@ function showPrivacyConsent(){
   +`<div class="rule-card" style="font-size:11.5px;line-height:1.65">${tx[2]}</div>`
   +`<button type="button" id="privGrantBtn" style="width:100%;margin-top:6px;padding:9px;border-radius:10px;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer">${tx[3]}</button>`
  $('privGrantBtn').onclick=()=>{window.__PRIVACY_OK=true;const lc=curLang();$('summary').textContent=lc==='en'?'Scanning local AI logs…':'正在扫描本机 AI 日志…';send({grantPrivacy:true});$('modal').close()}
+ $('modal').onclose=()=>{if(window.__PRIVACY_OK===false){const lc=curLang();$('summary').textContent=lc==='en'?'Consent required — click Refresh to reopen':'请先同意本地隐私协议（点「刷新」重新打开）'}}
  $('modal').showModal()
 }
+window.showPrivacyConsent=showPrivacyConsent
 applyStaticI18n();send({ready:true})
 if(window.__PRIVACY_OK===false)setTimeout(showPrivacyConsent,220)
 </script></html>

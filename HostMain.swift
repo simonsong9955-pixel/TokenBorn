@@ -369,6 +369,8 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     var isPausedByUser: Bool = false
 
     var barAway: Bool = false
+    var barWorking: Bool = false
+    var lastAgentActiveAt: TimeInterval = 0
     var barRateSum: Int = 0
     var barPending: Int = 0
     var barLowQuota: (name: String, pct: Int)? = nil
@@ -440,7 +442,10 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         do {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             fileLock = open(folder.appendingPathComponent("state_v3.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-            guard fileLock >= 0, flock(fileLock, LOCK_EX | LOCK_NB) == 0 else { exit(1) }
+            guard fileLock >= 0, flock(fileLock, LOCK_EX | LOCK_NB) == 0 else {
+                DistributedNotificationCenter.default().post(name: Notification.Name("gg.tokenborn.activate"), object: nil)
+                exit(0)
+            }
             let legacy = folder.appendingPathComponent("state_v2.json")
             if fm.fileExists(atPath: storeURL.path) || fm.fileExists(atPath: mirror.path) {
                 if let active = try? SaveFile.read(storeURL) {
@@ -544,10 +549,12 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             let myPid = ProcessInfo.processInfo.processIdentifier
             let others = NSRunningApplication.runningApplications(withBundleIdentifier: bid).filter { $0.processIdentifier != myPid }
             if !others.isEmpty {
+                DistributedNotificationCenter.default().post(name: Notification.Name("gg.tokenborn.activate"), object: nil)
                 NSApp.terminate(nil)
                 return
             }
         }
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(onActivateExistingInstance), name: Notification.Name("gg.tokenborn.activate"), object: nil)
         // Seamless one-time UserDefaults migration from legacy bundle ID
         if !UserDefaults.standard.bool(forKey: "tb_migrated_v1"),
            let legacy = UserDefaults(suiteName: "local.tokenborn.menuknight") {
@@ -929,13 +936,20 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     private var lastGoogleAttempt:TimeInterval = -.infinity
     private var googleInstalled:Bool {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        return [home.appendingPathComponent("Library/Application Support/TokenBorn/GoogleCLI/agy").path,
+        return ["/Applications/Gemini.app/Contents/Helpers/agy",
+                home.appendingPathComponent("Applications/Gemini.app/Contents/Helpers/agy").path,
+                home.appendingPathComponent("Library/Application Support/TokenBorn/GoogleCLI/agy").path,
                 home.appendingPathComponent(".local/bin/agy").path,
                 home.appendingPathComponent(".gemini/antigravity-cli/bin/agy").path,
                 "/opt/homebrew/bin/agy","/usr/local/bin/agy"].contains(where: FileManager.default.isExecutableFile(atPath:))
     }
 
     @objc private func connectGoogleQuota() {
+        if !privacyConsented {
+            openPopover()
+            callJS("window.showPrivacyConsent")
+            return
+        }
         if googleInstalled { requestGoogle(explicit:true); return }
         let alert=NSAlert()
         alert.messageText=zh ? "接入 Antigravity 额度" : "Connect Antigravity usage"
@@ -1112,6 +1126,12 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         }
     }
 
+    @objc func onActivateExistingInstance() {
+        DispatchQueue.main.async { [weak self] in
+            self?.openPopover()
+        }
+    }
+
     @objc func togglePopover(_ sender: Any?) {
         if evolutionPlaying { endOverlay(); return }
         if popover.isShown {
@@ -1165,7 +1185,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             alignPopoverUnderStatusItem()
             DispatchQueue.main.async { [weak self] in self?.alignPopoverUnderStatusItem() }
             NSApp.activate(ignoringOtherApps: true)
-            startHoverWatch()
+            if privacyConsented { startHoverWatch() }
         }
     }
 
@@ -1178,6 +1198,10 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                 self.openedOnHover = false
                 timer.invalidate()
                 self.hoverCloseTimer = nil
+                return
+            }
+            if !self.privacyConsented {
+                self.outsideTicks = 0
                 return
             }
             let mouse = NSEvent.mouseLocation
@@ -1290,11 +1314,18 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             NSApp.terminate(nil)
         }
         if dict["refresh"] != nil {
+            if !privacyConsented {
+                callJS("window.showPrivacyConsent")
+                return
+            }
             requestGoogle(explicit:true)
             refreshPlan = true
             triggerHaptic(.generic)
             runScan()
             checkForUpdates(force: true)
+        }
+        if dict["chooseQuotaImage"] != nil {
+            chooseQuotaImage()
         }
         if dict["toggleLaunchAtLogin"] != nil {
             triggerHaptic(.levelChange)
@@ -1440,7 +1471,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                 ok = true
                 offered = nil
                 triggerHaptic(.levelChange)
-                updateMenuBar(away: barAway, rateSum: barRateSum, pending: 0, lowQuota: barLowQuota)
+                updateMenuBar(away: barAway, working: barWorking, rateSum: barRateSum, pending: 0, lowQuota: barLowQuota)
             }
             webView.evaluateJavaScript("window.claimDone(\(ok))")
             runScan()
@@ -1451,8 +1482,9 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
     }
 
-    func updateMenuBar(away: Bool, rateSum: Int, pending: Int, lowQuota: (name: String, pct: Int)? = nil) {
+    func updateMenuBar(away: Bool, working: Bool, rateSum: Int, pending: Int, lowQuota: (name: String, pct: Int)? = nil) {
         barAway = away
+        barWorking = working
         barRateSum = rateSum
         barPending = pending
         barLowQuota = lowQuota
@@ -1481,15 +1513,16 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
 
     func renderMenuBarVisual() {
         guard let btn = statusItem.button else { return }
-        let working = barRateSum > 0
+        let streaming = barRateSum > 0
+        let standing = (barWorking || streaming) && !barAway
         let hasPending = barPending >= 100_000
 
-        let key = "\(displayTier())-\(working)-\(barAway)"
+        let key = "\(displayTier())-\(standing)-\(streaming)-\(barAway)"
         if key != lastIcon {
             lastIcon = key
-            iconView.image = renderKnightIcon(tier: displayTier(), working: working, away: barAway)
+            iconView.image = renderKnightIcon(tier: displayTier(), working: standing, away: barAway)
             iconView.layer?.removeAnimation(forKey:"work")
-            if working && !barAway {
+            if streaming && !barAway {
                 let bounce = CAKeyframeAnimation(keyPath:"transform.translation.y")
                 bounce.values = [0,1.5,0]
                 bounce.keyTimes = [0,0.5,1]
@@ -1501,7 +1534,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         }
         // Freeze status item text/width while popover is open so macOS NSPopover never shifts left/right during absorb!
         guard !popover.isShown else { return }
-        let textKey = "\(barAway)-\(working)-\(formatCompactTokens(working ? barRateSum : barPending))-\(hasPending)-\(String(describing: barLowQuota))"
+        let textKey = "\(barAway)-\(streaming)-\(formatCompactTokens(streaming ? barRateSum : barPending))-\(hasPending)-\(String(describing: barLowQuota))"
         guard lastBarText != textKey else { return }
         lastBarText = textKey
         let font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
@@ -1516,7 +1549,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
 
         if barAway {
             append(" zZ", dimColor)
-        } else if working {
+        } else if streaming {
             append(" +\(formatCompactTokens(barRateSum))", greenColor)
         } else if hasPending {
             append(" +\(formatCompactTokens(barPending))", goldColor)
@@ -1576,6 +1609,8 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         dataEpoch += 1
+        privacyConsented = false
+        isPausedByUser = false
         scanBusy = false
         repeatScan = false
         googleBusy = false
@@ -1595,8 +1630,8 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             close(fileLock)
             fileLock = -1
         }
-        // Remove LaunchAgent plist for clean uninstall
-        setLaunchAtLogin(false)
+        // Remove LaunchAgent plist directly (avoid triggering runScan while clearing)
+        try? FileManager.default.removeItem(at: launchAgentURL)
         // Remove entire ~/Library/Application Support/TokenBorn directory (including GoogleCLI)
         let appSup = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!.appendingPathComponent("TokenBorn")
         try? FileManager.default.removeItem(at: appSup)
@@ -1729,11 +1764,11 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                 let pct = Int(win.remaining.rounded())
                 if pct < (lowestAlert?.pct ?? 15) { lowestAlert = (product.title, pct) }
             }
-            let grouped = product.key == "antigravity"
+            let grouped = product.key == "antigravity" || product.key == "gemini_app"
             let alertWindows = grouped ? product.windows : [product.windows.first(where: { $0.label.lowercased().contains("5h") || $0.label.contains("5小时") }) ?? product.windows.first].compactMap {$0}
             for w5 in alertWindows {
                 let alertKey = grouped ? product.key + "/" + w5.label : product.key
-                let alertTitle = grouped ? "AG · " + w5.label : product.title
+                let alertTitle = grouped ? ((product.key == "gemini_app" ? "Gemini · " : "AG · ") + w5.label) : product.title
                 let rem = w5.remaining
                 let prev = last5hPct[alertKey]
                 last5hPct[alertKey] = rem
@@ -1774,22 +1809,30 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
                     if !revivedCycles.contains(info.cycleKey) {
                         revivedCycles.insert(info.cycleKey)
                         showToastOverlay(kind: "revive", agent: info.title, pct: 100, resetText: "")
-                        if key.hasPrefix("antigravity/") { requestGoogle(explicit: true) }
+                        if key.hasPrefix("antigravity/") || key.hasPrefix("gemini_app/") { requestGoogle(explicit: true) }
                     }
                 }
             }
         }
 
+        let nowAct = Date().timeIntervalSince1970
+        let rateSum = rates.reduce(0, +)
+        if rateSum > 0 || scan.active.contains(true) {
+            lastAgentActiveAt = nowAct
+        }
+        let agentActive = (rateSum > 0) || (nowAct - lastAgentActiveAt < 180)
         let mouseIdle = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .mouseMoved)
         let keyIdle = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
         let idleSec = min(mouseIdle, keyIdle)
-        let away = !popover.isShown && idleSec > 600 && idleSec < 86400 * 7
+        let userActive = idleSec >= 0 && idleSec < 120
+        let isWorking = agentActive || userActive
+        let away = !popover.isShown && !agentActive && idleSec > 600 && idleSec < 86400 * 7
         let pending = gains.reduce(0,+)
-        updateMenuBar(away: away, rateSum: rates.reduce(0, +), pending: pending, lowQuota: lowestAlert)
+        updateMenuBar(away: away, working: isWorking, rateSum: rateSum, pending: pending, lowQuota: lowestAlert)
 
         activeLogs = scan.watchPaths ?? [:]
         lastReading = scan
-        if scan.products.contains(where:{$0.key=="antigravity"}) { requestGoogle(visible:popover.isShown) }
+        if scan.products.contains(where:{$0.key=="antigravity" || $0.key=="gemini_app"}) { requestGoogle(visible:popover.isShown) }
         guard webReady, popover.isShown else { return }
         sendPanel(scan)
     }
@@ -1832,6 +1875,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
             "daily": scan.daily.map { ["day": $0.day, "tokens": $0.tokens] },
             "daily30": (scan.daily30 ?? scan.daily).map { ["day": $0.day, "tokens": $0.tokens] },
             "away": away,
+            "working": barWorking,
             "warning": scan.warning,
             "gains": gains,
             "grok": scan.grok ?? [:],
