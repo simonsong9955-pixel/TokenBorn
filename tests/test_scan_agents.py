@@ -253,6 +253,25 @@ class TestScanAgents(unittest.TestCase):
         finally:
             scan_agents.platform.machine = orig
 
+    def test_panel_absorb_animation_guards(self):
+        panel = (ROOT / "Resources" / "panel.html").read_text(encoding="utf-8")
+        # Tier 5 (Lv.200+) must bind actImgs from getTierActs(5) — never leave actImgs undeclared
+        self.assertIn("let actImgs=getTierActs(5)", panel)
+        # Must have idempotent finishPlay + hard timeout + try/catch + panel-hide cleanup
+        for guard in ("function finishPlay()", "const safetyTimer=setTimeout(finishPlay", "catch(err){", "activeFinishPlay"):
+            self.assertIn(guard, panel)
+        # All 14 tiers' breathe & action sprites must exist
+        res_dir = ROOT / "Resources"
+        for t in range(14):
+            for f in range(4):
+                self.assertTrue((res_dir / f"t{t}_breathe_{f}.png").is_file(), f"missing t{t}_breathe_{f}.png")
+            if t == 5:
+                for f in range(8):
+                    self.assertTrue((res_dir / f"act_{f}.png").is_file(), f"missing act_{f}.png")
+            else:
+                for f in range(4):
+                    self.assertTrue((res_dir / f"t{t}_act_{f}.png").is_file(), f"missing t{t}_act_{f}.png")
+
 
 if __name__ == "__main__":
     unittest.main()

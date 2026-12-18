@@ -27,7 +27,7 @@
 </style>
 <header><strong>TokenBorn</strong><span>文件　 编辑　 显示</span><button id="pet" aria-expanded="true" aria-controls="panel"><span id="tiny"></span><span id="mini"></span></button><time id="clock" style="margin-left:auto"></time></header>
 <main id="panel">
-<div class="scene"><div class="person" role="button" tabindex="0" aria-label="查看进化图鉴"><div id="hero" style="cursor:pointer" title="查看进化图鉴"></div><span id="sign"></span></div><div class="info"><div class="row"><h2 id=name>初生冒险者</h2><b class="gold" id="level"></b><span id="streakBadge" class="streak-pill" style="display:none"></span><button class="right" id="close" aria-label="收起">⌃</button><button id="updateBtn" title="已是最新版本 v1.0.3" aria-label="检查更新"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg></button></div><div class="row" style="margin:7px 0;gap:6px"><div id="state" style="display:flex;align-items:center;gap:5px;font-size:11.5px;min-width:0"></div><button class="right" id="galleryBtn" style="font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#dce8f8;cursor:pointer;white-space:nowrap">进化图鉴 ▸</button></div><div class="track"><i id="xp"></i></div><div class="row"><small id="expLbl">经验值</small><small class="right" id="exp"></small></div></div><div id="next"></div><div id="result" aria-live="polite"></div></div>
+<div class="scene"><div class="person" role="button" tabindex="0" aria-label="查看进化图鉴"><div id="hero" style="cursor:pointer" title="查看进化图鉴"></div><span id="sign"></span></div><div class="info"><div class="row"><h2 id=name>初生冒险者</h2><b class="gold" id="level"></b><span id="streakBadge" class="streak-pill" style="display:none"></span><button class="right" id="close" aria-label="收起">⌃</button><button id="updateBtn" title="已是最新版本 v1.0.4" aria-label="检查更新"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg></button></div><div class="row" style="margin:7px 0;gap:6px"><div id="state" style="display:flex;align-items:center;gap:5px;font-size:11.5px;min-width:0"></div><button class="right" id="galleryBtn" style="font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#dce8f8;cursor:pointer;white-space:nowrap">进化图鉴 ▸</button></div><div class="track"><i id="xp"></i></div><div class="row"><small id="expLbl">经验值</small><small class="right" id="exp"></small></div></div><div id="next"></div><div id="result" aria-live="polite"></div></div>
 <h3 class="row"><span id="agentQuotaLbl">Agent 剩余额度</span> <small id="agents"></small><small class="right dim" id="dragHintLbl">长按拖动排序</small></h3>
 <div id="rows"></div>
 <button id="absorb"></button>
@@ -539,12 +539,13 @@ document.onkeydown=e=>{if(!busy&&e.key==='Escape'&&!$('modal').open&&!$('panel')
 const {levels:tiers,names,colors,frames}=KNIGHTS
 const sprite=(i,idle=false)=>idle?'hero_idle_'+i+'.png':(i>=5?frames[i-5]:'hero_stand_'+i+'.png')
 const ascended=frames.map(src=>{let img=new Image();img.src=src;return img})
-const breatheCache={}
+const breatheCache={},breatheImgCache={}
 function ensureBreathe(t){
  if(breatheCache[t])return breatheCache[t]
- return breatheCache[t]=[0,1,2,3].map(f=>{const s='t'+t+'_breathe_'+f+'.png',im=new Image();im.src=s;return s})
+ breatheImgCache[t]=[0,1,2,3].map(f=>{const im=new Image();im.src='t'+t+'_breathe_'+f+'.png';return im})
+ return breatheCache[t]=[0,1,2,3].map(f=>'t'+t+'_breathe_'+f+'.png')
 }
-let breatheStep=0,breatheTimer=null,panelVisible=true
+let breatheStep=0,breatheTimer=null,panelVisible=true,activeFinishPlay=null
 function syncBreathe(){
  if(mode!==1||busy||!panelVisible||document.hidden){if(breatheTimer){clearInterval(breatheTimer);breatheTimer=null}return}
  if(breatheTimer)return
@@ -555,7 +556,7 @@ function syncBreathe(){
   $('hero').style.backgroundImage='url("'+cfs[breatheStep]+'")'
  },250)
 }
-window.setPanelVisible=v=>{panelVisible=!!v;syncBreathe()}
+window.setPanelVisible=v=>{panelVisible=!!v;if(!panelVisible&&activeFinishPlay)activeFinishPlay();syncBreathe()}
 document.addEventListener('visibilitychange',syncBreathe)
 function styleHero(){
 let i=activeTier(),maxT=tiers.findLastIndex(n=>lv>=n)
@@ -574,6 +575,7 @@ for(const [node,url] of [[h,heroUrl],[tiny,tinyUrl]]){
  node.style.mixBlendMode='normal'
 }
 syncBreathe()
+if(typeof getTierActs==='function')getTierActs(i)
 $('next').textContent=tiers[maxT+1]?T('nextForm',{lv:tiers[maxT+1]}):T('allUnlocked')
 }
 let fx=$('fx'),g=fx.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -612,13 +614,15 @@ if(tid>=4){let bt2=bt+.42,b2=sound.createOscillator(),g2=sound.createGain();b2.t
 const ch=[[523.25,659.25],[523.25,659.25,783.99],[392,523.25,659.25,1046.5],[392,493.88,587.33,783.99,1174.66],[329.63,440,523.25,659.25,880,1318.5]][tid]
 ch.forEach((f,idx)=>{let o=sound.createOscillator(),ag=sound.createGain(),st=bt+.04+idx*.045;o.type=idx%2===0?'triangle':'sine';o.frequency.setValueAtTime(f,st);ag.gain.setValueAtTime(.0001,st);ag.gain.exponentialRampToValueAtTime(.042,st+.06);ag.gain.exponentialRampToValueAtTime(.0001,st+.9+tid*.15);o.connect(ag);ag.connect(sound.destination);o.start(st);o.stop(st+1.8)})
 }catch{}}
-let waitingClaim=false
+let waitingClaim=false,claimTimeout=null
 function play(preview,confirmed=false){
 if(busy||waitingClaim)return
 if(!preview&&!confirmed){
  if(!latest?.claimID||!rows.some(r=>r[5]>0))return
  waitingClaim=true
  $('absorb').disabled=true
+ clearTimeout(claimTimeout)
+ claimTimeout=setTimeout(()=>{if(waitingClaim){waitingClaim=false;draw()}},4500)
  send({claimID:latest.claimID})
  return
 }
@@ -660,14 +664,35 @@ document.body.classList.add('showtime');fx.style.display='block';fx.style.opacit
 if(!reduced)playTierAudio(tid,boomSec)
 setTimeout(()=>send({haptic:tid>=3?'level':'tap'}),Math.round(boomSec*1000))
 if(tid>=4)setTimeout(()=>send({haptic:'level'}),Math.round((boomSec+.42)*1000))
-let start=performance.now()
+let start=performance.now(),done=false,rafId=0
+function finishPlay(){
+ if(done)return
+ done=true
+ clearTimeout(safetyTimer)
+ if(rafId)cancelAnimationFrame(rafId)
+ activeFinishPlay=null
+ fx.onclick=null
+ lv=final;xp=finalXp;xpNeed=finalNeed;busy=false
+ fx.style.display='none'
+ document.body.classList.remove('showtime')
+ try{draw()}catch(e){console.error('[TokenBorn draw]',e)}
+ $('result').textContent='+'+fmt(gain)+' EXP'+(up?'　Lv.'+old+' → Lv.'+lv:'')
+ timer=setTimeout(()=>$('result').textContent='',2800)
+}
+const safetyTimer=setTimeout(finishPlay,durMs+800)
+activeFinishPlay=finishPlay
+fx.onclick=()=>{if(performance.now()-start>320)finishPlay()}
 function drawK(cx,cy,t,hf,cr){
 let curSkin=t<boomSec?skinBefore:skinAfter
 let img=null,dx=0,dy=0,sx=1,sy=1,tr=[]
 if(curSkin!==5){
 let set=getTierActs(curSkin)
-if(!set||!set.every(im=>im.complete&&im.naturalWidth>0))return
-if(tid===0){
+if(!set||!set.every(im=>im.complete&&im.naturalWidth>0)){
+ ensureBreathe(curSkin)
+ const fb=(breatheImgCache[curSkin]||[])[0]
+ if(!fb||!fb.complete||!fb.naturalWidth)return
+ img=fb
+}else if(tid===0){
 if(t<boomSec){img=set[0];sx=1+hf*.04;sy=1-hf*.03;dy=Math.sin(t*5)*2}
 else{img=set[3];let bt=t-boomSec,pop=bt<.2?Math.sin(bt/.2*Math.PI)*.09:0;sx=1+pop;sy=1+pop;dy=-Math.sin(bt*4)*2}
 }else if(tid===1){
@@ -691,7 +716,13 @@ else if(t<boomSec+.90){img=set[2];let sp=(t-boomSec)/.90,imp=sp<.18?Math.sin(sp/
 else{img=set[3];let rp=t-(boomSec+.90),pop=rp<.22?Math.sin(rp/.22*Math.PI)*.10:0;sx=1+pop;sy=1+pop;dy=-Math.sin(rp*4)*2.5}
 }
 }else{
-if(!actImgs.every(im=>im.complete&&im.naturalWidth>0))return
+let actImgs=getTierActs(5)
+if(!actImgs||!actImgs.every(im=>im.complete&&im.naturalWidth>0)){
+ ensureBreathe(5)
+ const fb=(breatheImgCache[5]||[])[0]
+ if(!fb||!fb.complete||!fb.naturalWidth)return
+ img=fb
+}else{
 img=actImgs[3]
 if(tid===0){if(t<boomSec){img=actImgs[3];sx=1+hf*.04;sy=1-hf*.03}else{img=actImgs[4];let bt=t-boomSec,pop=bt<.2?Math.sin(bt/.2*Math.PI)*.09:0;sx=1+pop;sy=1+pop;dy=-Math.sin(bt*4)*2}}
 else if(tid===1){if(t<boomSec){img=actImgs[3];let pr=seg(t,boomSec-.25,boomSec);dx=-pr*10;sx=1+pr*.08;sy=1-pr*.08}else if(t<boomSec+.62){img=actImgs[5];let sp=(t-boomSec)/.62;dx=16*Math.sin(Math.min(1,sp*2.2)*Math.PI/2);sx=1.06;sy=.96;if(sp<.35)tr.push({dx:dx-18,dy:0,a:.32})}else{img=actImgs[4];dy=-Math.sin((t-boomSec)*4)*2}}
@@ -699,7 +730,9 @@ else if(tid===2){if(t<boomSec+.55){img=actImgs[0];let k=t>=boomSec?Math.sin(Math
 else if(tid===3){let ld=.36;if(t<boomSec-ld){img=actImgs[0];sx=1+hf*.05;sy=1-hf*.03}else if(t<boomSec){img=actImgs[1];let lp=(t-(boomSec-ld))/ld;dy=-Math.sin(lp*Math.PI)*58;if(lp>.5)tr.push({dx:0,dy:-Math.sin((lp-.1)*Math.PI)*58,a:.32})}else if(t<boomSec+.78){img=actImgs[2];let sp=(t-boomSec)/.78,imp=sp<.18?Math.sin(sp/.18*Math.PI):0;sx=1+imp*.16;sy=1-imp*.14;dy=imp*6}else{img=actImgs[3];dy=-Math.sin((t-boomSec)*4)*2}}
 else{let dd=.45;if(t<boomSec-dd){img=actImgs[6];let rs=eo3(seg(t,0,.55)),fl=Math.sin(t*11)*7;dy=-rs*52+fl;sx=1+Math.sin(t*11)*.05;sy=1-Math.sin(t*11)*.04}else if(t<boomSec){img=actImgs[5];let dp=(t-(boomSec-dd))/dd;dy=-52*(1-ei3(dp));dx=Math.sin(dp*Math.PI)*14;tr.push({dx:dx-8,dy:dy-16,a:.34})}else if(t<boomSec+.88){img=actImgs[2];let sp=(t-boomSec)/.88,imp=sp<.18?Math.sin(sp/.18*Math.PI):0;sx=1+imp*.18;sy=1-imp*.15;dy=imp*7}else{img=actImgs[3];dy=-Math.sin((t-boomSec)*4)*2.5}}
 }
-let ps=.35,dw=img.naturalWidth*ps,dh=img.naturalHeight*ps,gy=cy+56,ss=clamp(1-Math.max(0,-dy)/120)
+}
+if(!img||!img.naturalWidth||!img.naturalHeight)return
+const targetH=148,ps=targetH/img.naturalHeight,dw=img.naturalWidth*ps,dh=targetH,gy=cy+56,ss=clamp(1-Math.max(0,-dy)/120)
 g.save();g.globalAlpha=.42*ss;g.fillStyle='#000';g.beginPath();g.ellipse(cx+dx*.5,gy+4,46*ss,10*ss,0,0,tau);g.fill();g.restore()
 for(let q of tr){g.save();g.translate(cx+q.dx,gy+q.dy);g.scale(sx,sy);g.globalAlpha=clamp(q.a);g.globalCompositeOperation='lighter';g.imageSmoothingEnabled=false;g.drawImage(img,-dw/2,-dh,dw,dh);g.restore()}
 g.save();g.translate(cx+dx,gy+dy);g.scale(sx,sy);g.imageSmoothingEnabled=false;g.shadowColor=t>=boomSec?tAcc:'#69c6ff';g.shadowBlur=t>=boomSec?28:(12+cr*20+hf*15);g.drawImage(img,-dw/2,-dh,dw,dh)
@@ -708,8 +741,10 @@ let fa=Math.max(evoBoost,t<boomSec?hf*.3:(t-boomSec<.32?(1-(t-boomSec)/.32)*(evo
 g.restore()
 }
 function frame(now){
+if(done)return
+try{
 let elapsed=now-start,t=elapsed/1000
-if(elapsed>=durMs){lv=final;xp=finalXp;xpNeed=finalNeed;busy=false;draw();fx.style.display='none';document.body.classList.remove('showtime');$('result').textContent='+'+fmt(gain)+' EXP'+(up?'　Lv.'+old+' → Lv.'+lv:'');timer=setTimeout(()=>$('result').textContent='',2800);return}
+if(elapsed>=durMs){finishPlay();return}
 g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H)
 let gA=seg(t,0,.2)*(1-seg(t,durSec-.6,durSec)),sh=0
 if(!reduced){if(tid>=2&&t>=boomSec&&t<boomSec+.62)sh=(1-seg(t,boomSec,boomSec+.62))*[0,0,7,11,16][tid];else if(tid>=4&&t>boomSec-.5&&t<boomSec-.14)sh=seg(t,boomSec-.5,boomSec-.14)*4}
@@ -738,8 +773,9 @@ g.font='700 12.5px Menlo,"PingFang SC",monospace';g.fillStyle='#9fe8ff';g.fillTe
 if(tid>=2&&bt<.32){let fl=bt<.06?seg(bt,0,.06):(1-seg(bt,.06,.32));g.save();g.globalAlpha=clamp(fl*(tid===4?.72:.45));g.fillStyle='#fff9eb';g.fillRect(0,0,W,H);g.restore()}
 if(tid===4&&bt>=.42&&bt<.68){let f2=bt<.47?seg(bt,.42,.47):(1-seg(bt,.47,.68));g.save();g.globalAlpha=clamp(f2*.62);g.fillStyle='#fce7f3';g.fillRect(0,0,W,H);g.restore()}
 }
-g.restore();requestAnimationFrame(frame)}
-requestAnimationFrame(frame)}
+g.restore();rafId=requestAnimationFrame(frame)
+}catch(err){console.error('[TokenBorn play]',err);finishPlay()}}
+rafId=requestAnimationFrame(frame)}
 $('absorb').onclick=()=>play(false)
 
 let latest
@@ -755,9 +791,10 @@ $('usdWrap').onclick=()=>{currency=(currency==='LOCAL'||currency==='CNY')?'USD':
 $('trendMode').onclick=()=>{trendView=trendView==='7d'?'30d':'7d';localStorage.setItem('tb_trend',trendView);send({haptic:'tap'});draw()}
 window.claimDone=ok=>{
  if(!waitingClaim)return
+ clearTimeout(claimTimeout)
  waitingClaim=false
  if(ok)play(false,true)
- else $('summary').textContent=T('summaryStale')
+ else{$('summary').textContent=T('summaryStale');draw()}
 }
 function sync(d){
 if(busy||waitingClaim)return
@@ -772,16 +809,16 @@ $('summary').textContent=d.warning?T('summaryWarn'):T('summaryDefault')
 if($('autostart')){$('autostart').textContent=d.launchAtLogin?T('autostartOn'):T('autostartOff');$('autostart').style.color=d.launchAtLogin?'#6ff5cf':''}
 }
 $('absorb').disabled=true
-let updateInfo={has:false,ver:'v1.0.3',url:''}
+let updateInfo={has:false,ver:'v1.0.4',url:''}
 window.setUpdateState=(has,ver='',url='')=>{
- updateInfo={has:!!has,ver:ver||'v1.0.3',url:url||''}
+ updateInfo={has:!!has,ver:ver||'v1.0.4',url:url||''}
  const b=$('updateBtn');if(!b)return
  b.classList.toggle('has-update',updateInfo.has)
  const lc=curLang()
- b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.3)':'已是最新版本 (v1.0.3)')
+ b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.4)':'已是最新版本 (v1.0.4)')
 }
 if($('updateBtn'))$('updateBtn').onclick=()=>{if(!updateInfo.has)return;send({haptic:'level',openUrl:updateInfo.url})}
-window.setUpdateState(false,'v1.0.3','')
+window.setUpdateState(false,'v1.0.4','')
 $('name').ondblclick=()=>{send({haptic:'tap'});openSettings();setTimeout(()=>{const inp=$('tbNameInput');if(inp){inp.focus();inp.select()}},40)}
 function showPrivacyConsent(){
  const lc=curLang()
