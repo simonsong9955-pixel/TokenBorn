@@ -11,6 +11,7 @@
 </style>
 <body>
 <canvas id="c"></canvas>
+<script src="audio-session.js"></script>
 <script>
 const sn = window.__SN || {};
 const oldLv = parseInt(sn.old ?? '277', 10);
@@ -112,13 +113,11 @@ function drawGlassRing(x, y, r, width, c1, c2, alpha) {
 }
 
 function playAudio() {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC(); ac.resume();
+  window.tbAudio.play(window.__SOUND_ON === true, (ac, master, oscillator) => {
     const now = ac.currentTime, boomAt = 2.15;
     for (let i = 0; i < 20; i++) {
       const st = now + 0.12 + (i / 20) * (boomAt - 0.35);
-      const o = ac.createOscillator(), g = ac.createGain();
+      const o = oscillator(), g = ac.createGain();
       o.type = 'sine';
       const bf = 440 * Math.pow(1.075, i);
       o.frequency.setValueAtTime(bf, st);
@@ -126,38 +125,38 @@ function playAudio() {
       g.gain.setValueAtTime(0.0001, st);
       g.gain.exponentialRampToValueAtTime(0.028, st + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, st + 0.18);
-      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.2);
+      o.connect(g); g.connect(master); o.start(st); o.stop(st + 0.2);
     }
-    const sub = ac.createOscillator(), subG = ac.createGain();
+    const sub = oscillator(), subG = ac.createGain();
     sub.type = 'sawtooth';
     const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 830;
     sub.frequency.setValueAtTime(65, now); sub.frequency.exponentialRampToValueAtTime(310, now + boomAt - 0.12);
     subG.gain.setValueAtTime(0.001, now); subG.gain.exponentialRampToValueAtTime(0.11, now + boomAt - 0.18);
     subG.gain.exponentialRampToValueAtTime(0.0001, now + boomAt - 0.06);
-    sub.connect(lp); lp.connect(subG); subG.connect(ac.destination); sub.start(now); sub.stop(now + boomAt);
+    sub.connect(lp); lp.connect(subG); subG.connect(master); sub.start(now); sub.stop(now + boomAt);
 
     const bt = now + boomAt;
-    const boom = ac.createOscillator(), bg = ac.createGain();
+    const boom = oscillator(), bg = ac.createGain();
     boom.type = 'sine'; boom.frequency.setValueAtTime(195, bt); boom.frequency.exponentialRampToValueAtTime(28, bt + 0.95);
     bg.gain.setValueAtTime(0.28, bt); bg.gain.exponentialRampToValueAtTime(0.0001, bt + 1.1);
-    boom.connect(bg); bg.connect(ac.destination); boom.start(bt); boom.stop(bt + 1.15);
+    boom.connect(bg); bg.connect(master); boom.start(bt); boom.stop(bt + 1.15);
 
     const bt2 = bt + 0.42;
-    const b2 = ac.createOscillator(), bg2 = ac.createGain();
+    const b2 = oscillator(), bg2 = ac.createGain();
     b2.type = 'sine'; b2.frequency.setValueAtTime(180, bt2); b2.frequency.exponentialRampToValueAtTime(34, bt2 + 0.65);
     bg2.gain.setValueAtTime(0.22, bt2); bg2.gain.exponentialRampToValueAtTime(0.0001, bt2 + 0.72);
-    b2.connect(bg2); bg2.connect(ac.destination); b2.start(bt2); b2.stop(bt2 + 0.75);
+    b2.connect(bg2); bg2.connect(master); b2.start(bt2); b2.stop(bt2 + 0.75);
 
     [261.63, 392, 523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((f, idx) => {
-      const o = ac.createOscillator(), g = ac.createGain();
+      const o = oscillator(), g = ac.createGain();
       o.type = idx % 2 === 0 ? 'triangle' : 'sine';
       const st = bt + 0.04 + idx * 0.045;
       o.frequency.setValueAtTime(f, st);
       g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.048, st + 0.06);
       g.gain.exponentialRampToValueAtTime(0.0001, st + 1.7);
-      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 1.8);
+      o.connect(g); g.connect(master); o.start(st); o.stop(st + 1.8);
     });
-  } catch (e) {}
+  })
 }
 playAudio();
 

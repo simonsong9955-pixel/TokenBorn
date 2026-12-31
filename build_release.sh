@@ -2,7 +2,7 @@
 set -euo pipefail
 
 APP_NAME="TokenBorn"
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.0.5}"
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_PATH="$ROOT_DIR/${APP_NAME}.app"
 DIST_DIR="$ROOT_DIR/dist"

@@ -11,6 +11,7 @@
 </style>
 <body>
 <canvas id="fx"></canvas>
+<script src="audio-session.js"></script>
 <script>
 const request=window.__EVO
 const milestones=KNIGHTS.levels
@@ -20,11 +21,10 @@ for(let i=request.oldTier+1;i<=request.newTier;i++){
  newLv:i===request.newTier?request.newLv:milestones[i]})
 }
 function notify(payload){window.webkit?.messageHandlers?.evolution?.postMessage(payload)}
-let audio
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches
 async function sequence(){
  for(let n=0;n<steps.length;n++)await new Promise(done=>stage(steps[n],n,done))
- if(audio)audio.close()
+ window.tbAudio.stop()
  notify({done:true})
 }
 function stage(cfg,index,done){
@@ -136,39 +136,37 @@ function drawGlassRing(x, y, r, w, c1, c2, a) {
 }
 
 function playAudio() {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = audio ||= new AC(); ac.resume();
+  window.tbAudio.play(window.__SOUND_ON === true, (ac, master, oscillator) => {
     const now = ac.currentTime, boomAt = 2.15;
     for (let i = 0; i < 10; i++) {
       const st = now + 0.10 + (i / 10) * 1.15;
-      const o = ac.createOscillator(), g = ac.createGain();
+      const o = oscillator(), g = ac.createGain();
       const f = 420 * Math.pow(1.07, i);
       o.type = 'sine'; o.frequency.setValueAtTime(f, st); o.frequency.exponentialRampToValueAtTime(f * 1.22, st + 0.14);
       g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.024, st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, st + 0.16);
-      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 0.18);
+      o.connect(g); g.connect(master); o.start(st); o.stop(st + 0.18);
     }
     [1.38, 1.56, 1.71, 1.83, 1.93].forEach((ht, k) => {
-      const o = ac.createOscillator(), g = ac.createGain();
+      const o = oscillator(), g = ac.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(110 + k * 25, now + ht); o.frequency.exponentialRampToValueAtTime(55, now + ht + 0.09);
       g.gain.setValueAtTime(0.11 + k * 0.02, now + ht); g.gain.exponentialRampToValueAtTime(0.0001, now + ht + 0.11);
-      o.connect(g); g.connect(ac.destination); o.start(now + ht); o.stop(now + ht + 0.12);
+      o.connect(g); g.connect(master); o.start(now + ht); o.stop(now + ht + 0.12);
     });
     const bt = now + boomAt;
-    const bm = ac.createOscillator(), bg = ac.createGain();
+    const bm = oscillator(), bg = ac.createGain();
     bm.type = 'sine'; bm.frequency.setValueAtTime(185, bt); bm.frequency.exponentialRampToValueAtTime(30, bt + 0.85);
     bg.gain.setValueAtTime(0.26, bt); bg.gain.exponentialRampToValueAtTime(0.0001, bt + 0.95);
-    bm.connect(bg); bg.connect(ac.destination); bm.start(bt); bm.stop(bt + 1.0);
+    bm.connect(bg); bg.connect(master); bm.start(bt); bm.stop(bt + 1.0);
 
     [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.5].slice(0, 3 + evo.idx).forEach((f, idx) => {
-      const o = ac.createOscillator(), g = ac.createGain(), st = bt + 0.04 + idx * 0.05;
+      const o = oscillator(), g = ac.createGain(), st = bt + 0.04 + idx * 0.05;
       o.type = idx % 2 === 0 ? 'triangle' : 'sine';
       o.frequency.setValueAtTime(f * Math.pow(2,([0,0,0,0,0,0,-5,2,-3,5,-7,4,-2,7][newTier])/12), st);
       g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.046, st + 0.07);
       g.gain.exponentialRampToValueAtTime(0.0001, st + 1.7);
-      o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + 1.8);
+      o.connect(g); g.connect(master); o.start(st); o.stop(st + 1.8);
     });
-  } catch (e) {}
+  })
 }
 
 

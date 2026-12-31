@@ -27,7 +27,7 @@
 </style>
 <header><strong>TokenBorn</strong><span>文件　 编辑　 显示</span><button id="pet" aria-expanded="true" aria-controls="panel"><span id="tiny"></span><span id="mini"></span></button><time id="clock" style="margin-left:auto"></time></header>
 <main id="panel">
-<div class="scene"><div class="person" role="button" tabindex="0" aria-label="查看进化图鉴"><div id="hero" style="cursor:pointer" title="查看进化图鉴"></div><span id="sign"></span></div><div class="info"><div class="row"><h2 id=name>初生冒险者</h2><b class="gold" id="level"></b><span id="streakBadge" class="streak-pill" style="display:none"></span><button class="right" id="close" aria-label="收起">⌃</button><button id="updateBtn" title="已是最新版本 v1.0.4" aria-label="检查更新"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg></button></div><div class="row" style="margin:7px 0;gap:6px"><div id="state" style="display:flex;align-items:center;gap:5px;font-size:11.5px;min-width:0"></div><button class="right" id="galleryBtn" style="font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#dce8f8;cursor:pointer;white-space:nowrap">进化图鉴 ▸</button></div><div class="track"><i id="xp"></i></div><div class="row"><small id="expLbl">经验值</small><small class="right" id="exp"></small></div></div><div id="next"></div><div id="result" aria-live="polite"></div></div>
+<div class="scene"><div class="person" role="button" tabindex="0" aria-label="查看进化图鉴"><div id="hero" style="cursor:pointer" title="查看进化图鉴"></div><span id="sign"></span></div><div class="info"><div class="row"><h2 id=name>初生冒险者</h2><b class="gold" id="level"></b><span id="streakBadge" class="streak-pill" style="display:none"></span><button class="right" id="close" aria-label="收起">⌃</button><button id="updateBtn" title="已是最新版本 v1.0.5" aria-label="检查更新"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><polyline points="7 11 12 16 17 11"/><path d="M5 20h14"/></svg></button></div><div class="row" style="margin:7px 0;gap:6px"><div id="state" style="display:flex;align-items:center;gap:5px;font-size:11.5px;min-width:0"></div><button class="right" id="galleryBtn" style="font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#dce8f8;cursor:pointer;white-space:nowrap">进化图鉴 ▸</button></div><div class="track"><i id="xp"></i></div><div class="row"><small id="expLbl">经验值</small><small class="right" id="exp"></small></div></div><div id="next"></div><div id="result" aria-live="polite"></div></div>
 <h3 class="row"><span id="agentQuotaLbl">Agent 剩余额度</span> <small id="agents"></small><small class="right dim" id="dragHintLbl">长按拖动排序</small></h3>
 <div id="rows"></div>
 <button id="absorb"></button>
@@ -40,6 +40,7 @@
 <script src="i18n.js"></script>
 <script src="share.js"></script>
 <script src="explore.js"></script>
+<script src="audio-session.js"></script>
 <script>
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),short=n=>n>=1e9?(n/1e9).toFixed(2)+'B':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1000?(n/1000).toFixed(1)+'K':fmt(n)
 const EXP_BANDS=[[1,50,1e6],[50,100,2e6],[100,200,5e6],[200,400,15e6],[400,700,40e6],[700,1e9,100e6]]
@@ -86,7 +87,7 @@ function setLanguage(code){
  draw()
  openSettings()
 }
-let soundOn=(typeof window.__SOUND_ON==='boolean')?window.__SOUND_ON:(localStorage.getItem('tb_sound')!=='0')
+let soundOn=(typeof window.__SOUND_ON==='boolean')?window.__SOUND_ON:(localStorage.getItem('tb_sound')==='1')
 let notifyOn=(typeof window.__NOTIFY_ON==='boolean')?window.__NOTIFY_ON:(localStorage.getItem('tb_notify')!=='0')
 let customName=(localStorage.getItem('tb_custom_name')||'').trim()
 function saveCustomName(){const inp=$('tbNameInput');if(!inp)return;customName=inp.value.trim().slice(0,14);localStorage.setItem('tb_custom_name',customName);send({haptic:'align'});draw();openSettings()}
@@ -144,7 +145,7 @@ function streakState(){
 }
 function calcStreak(){return streakState().days}
 let pausedOn=(typeof window.__PAUSED==='boolean'?window.__PAUSED:(localStorage.getItem('tb_paused')==='1'))
-function toggleSound(el){soundOn=!soundOn;localStorage.setItem('tb_sound',soundOn?'1':'0');if(el)el.classList.toggle('on',soundOn);send({setSound:soundOn})}
+function toggleSound(el){soundOn=!soundOn;if(!soundOn)window.tbAudio.stop();localStorage.setItem('tb_sound',soundOn?'1':'0');if(el)el.classList.toggle('on',soundOn);send({setSound:soundOn})}
 function toggleNotify(el){notifyOn=!notifyOn;localStorage.setItem('tb_notify',notifyOn?'1':'0');if(el)el.classList.toggle('on',notifyOn);send({setNotify:notifyOn})}
 function togglePaused(el){pausedOn=!pausedOn;localStorage.setItem('tb_paused',pausedOn?'1':'0');if(el)el.classList.toggle('on',pausedOn);send({setPaused:pausedOn})}
 function requestClearData(){$('modal').close();send({clearLocalData:true})}
@@ -556,7 +557,7 @@ function syncBreathe(){
   $('hero').style.backgroundImage='url("'+cfs[breatheStep]+'")'
  },250)
 }
-window.setPanelVisible=v=>{panelVisible=!!v;if(!panelVisible&&activeFinishPlay)activeFinishPlay();syncBreathe()}
+window.setPanelVisible=v=>{panelVisible=!!v;if(!panelVisible)window.tbAudio.stop();if(!panelVisible&&activeFinishPlay)activeFinishPlay();syncBreathe()}
 document.addEventListener('visibilitychange',syncBreathe)
 function styleHero(){
 let i=activeTier(),maxT=tiers.findLastIndex(n=>lv>=n)
@@ -583,7 +584,6 @@ function ring(x,y,r,c,a){g.globalAlpha=Math.max(0,Math.min(1,a));g.strokeStyle=c
 function burst(x,y,r,a){if(r<=0)return;let h=g.createRadialGradient(x,y,0,x,y,r);h.addColorStop(0,'#ffffef');h.addColorStop(.28,'#ffdd79');h.addColorStop(1,'#ff8d0000');g.globalAlpha=Math.max(0,Math.min(1,a));g.fillStyle=h;g.fillRect(x-r,y-r,2*r,2*r)}
 const sheet=new Image();sheet.src=getComputedStyle($('hero')).backgroundImage.slice(5,-2)
 const clamp=v=>Math.min(1,Math.max(0,v)),ease=v=>v*v*(3-2*v),tau=2*Math.PI
-let sound
 const _actCache={}
 function getTierActs(t){if(_actCache[t])return _actCache[t];return _actCache[t]=t===5?[0,1,2,3,4,5,6,7].map(i=>{const im=new Image();im.src='act_'+i+'.png';return im}):[0,1,2,3].map(i=>{const im=new Image();im.src='t'+t+'_act_'+i+'.png';return im})}
 function drawGlassOrb(c,x,y,r,col,core,a,gs=1.9){
@@ -604,16 +604,16 @@ let gr=c.createRadialGradient(x,y,Math.max(0,r-w),x,y,r+w*.8);gr.addColorStop(0,
 c.strokeStyle=gr;c.lineWidth=w*2;c.beginPath();c.arc(x,y,r,0,tau);c.stroke();c.restore()
 }
 function playTierAudio(tid,boomSec){
-if(!soundOn)return
-try{
-sound??=new AudioContext();sound.resume();let now=sound.currentTime
-if(tid>=3){let cnt=tid===3?8:14;for(let i=0;i<cnt;i++){let st=now+.12+(i/cnt)*(boomSec-.35),o=sound.createOscillator(),ag=sound.createGain(),bf=440*Math.pow(1.075,i);o.type='sine';o.frequency.setValueAtTime(bf,st);o.frequency.exponentialRampToValueAtTime(bf*1.25,st+.16);ag.gain.setValueAtTime(.0001,st);ag.gain.exponentialRampToValueAtTime(.026,st+.02);ag.gain.exponentialRampToValueAtTime(.0001,st+.18);o.connect(ag);ag.connect(sound.destination);o.start(st);o.stop(st+.2)}}
-let sub=sound.createOscillator(),sg=sound.createGain();sub.type=tid>=4?'sawtooth':'sine';sub.frequency.setValueAtTime(65,now);sub.frequency.exponentialRampToValueAtTime(160+tid*30,now+boomSec-.12);sg.gain.setValueAtTime(.001,now);sg.gain.exponentialRampToValueAtTime(.03+tid*.015,now+boomSec-.18);sg.gain.exponentialRampToValueAtTime(.0001,now+boomSec-.06);sub.connect(sg);sg.connect(sound.destination);sub.start(now);sub.stop(now+boomSec)
-let bt=now+boomSec,bm=sound.createOscillator(),bg=sound.createGain();bm.type='sine';bm.frequency.setValueAtTime(120+tid*15,bt);bm.frequency.exponentialRampToValueAtTime(28,bt+.45+tid*.08);bg.gain.setValueAtTime(.08+tid*.035,bt);bg.gain.exponentialRampToValueAtTime(.0001,bt+.55+tid*.1);bm.connect(bg);bg.connect(sound.destination);bm.start(bt);bm.stop(bt+1.1)
-if(tid>=4){let bt2=bt+.42,b2=sound.createOscillator(),g2=sound.createGain();b2.type='sine';b2.frequency.setValueAtTime(180,bt2);b2.frequency.exponentialRampToValueAtTime(34,bt2+.6);g2.gain.setValueAtTime(.2,bt2);g2.gain.exponentialRampToValueAtTime(.0001,bt2+.68);b2.connect(g2);g2.connect(sound.destination);b2.start(bt2);b2.stop(bt2+.72)}
+window.tbAudio.play(soundOn && panelVisible, (sound, master, oscillator) => {
+let now=sound.currentTime
+if(tid>=3){let cnt=tid===3?8:14;for(let i=0;i<cnt;i++){let st=now+.12+(i/cnt)*(boomSec-.35),o=oscillator(),ag=sound.createGain(),bf=440*Math.pow(1.075,i);o.type='sine';o.frequency.setValueAtTime(bf,st);o.frequency.exponentialRampToValueAtTime(bf*1.25,st+.16);ag.gain.setValueAtTime(.0001,st);ag.gain.exponentialRampToValueAtTime(.026,st+.02);ag.gain.exponentialRampToValueAtTime(.0001,st+.18);o.connect(ag);ag.connect(master);o.start(st);o.stop(st+.2)}}
+let sub=oscillator(),sg=sound.createGain();sub.type=tid>=4?'sawtooth':'sine';sub.frequency.setValueAtTime(65,now);sub.frequency.exponentialRampToValueAtTime(160+tid*30,now+boomSec-.12);sg.gain.setValueAtTime(.001,now);sg.gain.exponentialRampToValueAtTime(.03+tid*.015,now+boomSec-.18);sg.gain.exponentialRampToValueAtTime(.0001,now+boomSec-.06);sub.connect(sg);sg.connect(master);sub.start(now);sub.stop(now+boomSec)
+let bt=now+boomSec,bm=oscillator(),bg=sound.createGain();bm.type='sine';bm.frequency.setValueAtTime(120+tid*15,bt);bm.frequency.exponentialRampToValueAtTime(28,bt+.45+tid*.08);bg.gain.setValueAtTime(.08+tid*.035,bt);bg.gain.exponentialRampToValueAtTime(.0001,bt+.55+tid*.1);bm.connect(bg);bg.connect(master);bm.start(bt);bm.stop(bt+1.1)
+if(tid>=4){let bt2=bt+.42,b2=oscillator(),g2=sound.createGain();b2.type='sine';b2.frequency.setValueAtTime(180,bt2);b2.frequency.exponentialRampToValueAtTime(34,bt2+.6);g2.gain.setValueAtTime(.2,bt2);g2.gain.exponentialRampToValueAtTime(.0001,bt2+.68);b2.connect(g2);g2.connect(master);b2.start(bt2);b2.stop(bt2+.72)}
 const ch=[[523.25,659.25],[523.25,659.25,783.99],[392,523.25,659.25,1046.5],[392,493.88,587.33,783.99,1174.66],[329.63,440,523.25,659.25,880,1318.5]][tid]
-ch.forEach((f,idx)=>{let o=sound.createOscillator(),ag=sound.createGain(),st=bt+.04+idx*.045;o.type=idx%2===0?'triangle':'sine';o.frequency.setValueAtTime(f,st);ag.gain.setValueAtTime(.0001,st);ag.gain.exponentialRampToValueAtTime(.042,st+.06);ag.gain.exponentialRampToValueAtTime(.0001,st+.9+tid*.15);o.connect(ag);ag.connect(sound.destination);o.start(st);o.stop(st+1.8)})
-}catch{}}
+ch.forEach((f,idx)=>{let o=oscillator(),ag=sound.createGain(),st=bt+.04+idx*.045;o.type=idx%2===0?'triangle':'sine';o.frequency.setValueAtTime(f,st);ag.gain.setValueAtTime(.0001,st);ag.gain.exponentialRampToValueAtTime(.042,st+.06);ag.gain.exponentialRampToValueAtTime(.0001,st+.9+tid*.15);o.connect(ag);ag.connect(master);o.start(st);o.stop(st+1.8)})
+})
+}
 let waitingClaim=false,claimTimeout=null
 function play(preview,confirmed=false){
 if(busy||waitingClaim)return
@@ -670,6 +670,7 @@ function finishPlay(){
  done=true
  clearTimeout(safetyTimer)
  if(rafId)cancelAnimationFrame(rafId)
+ window.tbAudio.stop()
  activeFinishPlay=null
  fx.onclick=null
  lv=final;xp=finalXp;xpNeed=finalNeed;busy=false
@@ -809,16 +810,16 @@ $('summary').textContent=d.warning?T('summaryWarn'):T('summaryDefault')
 if($('autostart')){$('autostart').textContent=d.launchAtLogin?T('autostartOn'):T('autostartOff');$('autostart').style.color=d.launchAtLogin?'#6ff5cf':''}
 }
 $('absorb').disabled=true
-let updateInfo={has:false,ver:'v1.0.4',url:''}
+let updateInfo={has:false,ver:'v1.0.5',url:''}
 window.setUpdateState=(has,ver='',url='')=>{
- updateInfo={has:!!has,ver:ver||'v1.0.4',url:url||''}
+ updateInfo={has:!!has,ver:ver||'v1.0.5',url:url||''}
  const b=$('updateBtn');if(!b)return
  b.classList.toggle('has-update',updateInfo.has)
  const lc=curLang()
- b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.4)':'已是最新版本 (v1.0.4)')
+ b.title=updateInfo.has?(lc==='en'?('New version '+updateInfo.ver+' — Click to download'):('发现新版本 '+updateInfo.ver+'，点击下载')):(lc==='en'?'Up to date (v1.0.5)':'已是最新版本 (v1.0.5)')
 }
 if($('updateBtn'))$('updateBtn').onclick=()=>{if(!updateInfo.has)return;send({haptic:'level',openUrl:updateInfo.url})}
-window.setUpdateState(false,'v1.0.4','')
+window.setUpdateState(false,'v1.0.5','')
 $('name').ondblclick=()=>{send({haptic:'tap'});openSettings();setTimeout(()=>{const inp=$('tbNameInput');if(inp){inp.focus();inp.select()}},40)}
 function showPrivacyConsent(){
  const lc=curLang()

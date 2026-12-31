@@ -345,7 +345,11 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
     var evolutionPlaying = false
     func endOverlay() {
         if let view = supernovaWindow?.contentView as? WKWebView {
-            view.stopLoading()
+            // Give the short fade time to finish before destroying a skipped overlay.
+            view.evaluateJavaScript("window.tbAudio?.stop(); void 0", completionHandler: nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [view] in
+                view.stopLoading()
+            }
             view.configuration.userContentController.removeScriptMessageHandler(forName:"evolution")
             view.configuration.userContentController.removeScriptMessageHandler(forName:"supernova")
         }
@@ -637,7 +641,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
 
         let sysLang = (Locale.preferredLanguages.first ?? "en").replacingOccurrences(of: "\"", with: "")
         let userLang = (UserDefaults.standard.string(forKey: "tb_lang") ?? "auto").replacingOccurrences(of: "\"", with: "")
-        let soundOn = UserDefaults.standard.object(forKey: "tb_sound") as? Bool ?? true
+        let soundOn = UserDefaults.standard.object(forKey: "tb_sound") as? Bool ?? false
         let notifyOn = UserDefaults.standard.object(forKey: "tb_notify") as? Bool ?? true
         // Existing users with an existing ledger are auto-consented; brand-new installs see first-launch privacy consent
         if UserDefaults.standard.object(forKey: "tb_privacy_consented") == nil {
@@ -1049,7 +1053,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         cfg.userContentController.addUserScript(art)
         cfg.userContentController.add(self, name: "evolution")
         cfg.userContentController.addUserScript(WKUserScript(
-            source: "window.__EVO={oldLv:\(oldLv),newLv:\(newLv),oldTier:\(oldTier),newTier:\(newTier),preview:\(preview),reduced:\(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)};",
+            source: "window.__SOUND_ON=\(UserDefaults.standard.bool(forKey: "tb_sound"));window.__EVO={oldLv:\(oldLv),newLv:\(newLv),oldTier:\(oldTier),newTier:\(newTier),preview:\(preview),reduced:\(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)};",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
@@ -1096,7 +1100,7 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         cfg.userContentController.addUserScript(art)
         cfg.userContentController.add(self, name: "supernova")
         cfg.userContentController.addUserScript(WKUserScript(
-            source: "window.__SN={old:\(oldLv),new:\(newLv),gain:\(gain),tier:\(tier)};",
+            source: "window.__SOUND_ON=\(UserDefaults.standard.bool(forKey: "tb_sound"));window.__SN={old:\(oldLv),new:\(newLv),gain:\(gain),tier:\(tier)};",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
@@ -1344,6 +1348,9 @@ class HostAppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, 
         if let snd = dict["setSound"] as? Bool {
             triggerHaptic(.alignment)
             UserDefaults.standard.set(snd, forKey: "tb_sound")
+            if !snd, let overlay = supernovaWindow?.contentView as? WKWebView {
+                overlay.evaluateJavaScript("window.__SOUND_ON=false; window.tbAudio?.stop(); void 0", completionHandler: nil)
+            }
         }
         if let ntf = dict["setNotify"] as? Bool {
             triggerHaptic(.alignment)
